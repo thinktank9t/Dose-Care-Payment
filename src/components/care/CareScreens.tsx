@@ -10,12 +10,14 @@ import { formatClock, scheduledDoses, todayKey } from "@/lib/care/schedule";
 import { localizeDigits } from "@/lib/format";
 import type { Permissions } from "@/lib/care/types";
 import { DoseFlag, EmptyState, Icon, MedGlyph, ScreenHeader, Segmented, Sheet, Toggle } from "./chrome";
+import { FeatureSheets, useFeatureGate } from "./PremiumGate";
 import { useCare } from "./store";
 
 export function CareScreen() {
   const t = useTranslations("care");
   const locale = useLocale() as Locale;
   const { profile, setInvite, cancelRequest } = useCare();
+  const gate = useFeatureGate("/care");
   const [tab, setTab] = useState<"helping" | "care">("helping");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
@@ -23,16 +25,8 @@ export function CareScreen() {
   const [undo, setUndo] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  function requireAccount(then: () => void) {
-    if (!profile.signedIn) {
-      setSignOpen(true);
-      return;
-    }
-    then();
-  }
-
   function openInvite() {
-    requireAccount(() => {
+    gate.allowInvite(Boolean(profile.inviteCode), () => {
       if (!profile.inviteCode) {
         const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const bytes = crypto.getRandomValues(new Uint8Array(6));
@@ -127,6 +121,12 @@ export function CareScreen() {
         </Sheet>
       ) : null}
       {signOpen ? <SignInSheet onClose={() => setSignOpen(false)} /> : null}
+      <FeatureSheets
+        mode={gate.mode}
+        next={gate.next}
+        onClose={gate.close}
+        onTrialConfirm={gate.confirmTrial}
+      />
       {undo ? (
         <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4">
           <div className="flex w-full max-w-[440px] items-center justify-between rounded-2xl bg-ink px-4 py-3 text-bg">

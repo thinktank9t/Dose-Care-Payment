@@ -18,6 +18,7 @@ import {
 import { DATE_LOCALE, formatNumber } from "@/lib/format";
 import type { ScheduledDose } from "@/lib/care/types";
 import { DoseFlag, EmptyState, Icon, MedGlyph, Sheet, starterTips } from "./chrome";
+import { PlanChip } from "./PremiumGate";
 import { useShell } from "./AppShell";
 import { useCare } from "./store";
 
@@ -146,6 +147,7 @@ export function TodayScreen() {
           </span>
         </Link>
       </div>
+      <PlanChip />
 
       {doses.length === 0 && profile.medicines.length === 0 ? (
         // Brand new: the card carries the one "Add medicine" button (the

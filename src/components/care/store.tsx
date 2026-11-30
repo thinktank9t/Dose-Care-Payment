@@ -15,6 +15,7 @@ import {
 } from "@/lib/actions/care-sync";
 import { isUuid } from "@/lib/care/db-map";
 import { sampleCircle } from "@/lib/care/schedule";
+import { guestEntitlement, type Entitlement } from "@/lib/entitlement";
 import type {
   DoseLog,
   Medicine,
@@ -148,15 +149,18 @@ type CareApi = {
   addPrescription: (rx: Prescription) => void;
   renamePrescription: (id: string, name: string) => void;
   deletePrescription: (id: string) => void;
+  entitlement: Entitlement;
 };
 
 const CareContext = createContext<CareApi | null>(null);
 
 export function CareProvider({
   session,
+  entitlement = guestEntitlement(),
   children,
 }: {
   session: SessionInfo | null;
+  entitlement?: Entitlement;
   children: React.ReactNode;
 }) {
   const [profile, setProfile] = useState<Profile>(emptyProfile);
@@ -404,8 +408,9 @@ export function CareProvider({
           ...current,
           prescriptions: current.prescriptions.filter((rx) => rx.id !== id),
         })),
+      entitlement,
     };
-  }, [profile, ready, session, update]);
+  }, [entitlement, profile, ready, session, update]);
 
   return <CareContext.Provider value={api}>{children}</CareContext.Provider>;
 }

@@ -16,6 +16,7 @@ import {
 import { DATE_LOCALE, formatNumber, formatPercent } from "@/lib/format";
 import type { DoseLog, ScheduledDose } from "@/lib/care/types";
 import { Icon, ScreenHeader, Sheet } from "./chrome";
+import { FeatureSheets, useFeatureGate } from "./PremiumGate";
 import { useCare } from "./store";
 
 /** Calendar key: each label next to a swatch styled like the matching day. */
@@ -32,6 +33,7 @@ export function HistoryScreen() {
   const locale = useLocale() as Locale;
   const router = useRouter();
   const { profile } = useCare();
+  const gate = useFeatureGate("/history");
   const now = new Date();
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [exportOpen, setExportOpen] = useState(false);
@@ -127,7 +129,7 @@ export function HistoryScreen() {
           </li>
         ))}
       </ul>
-      <button type="button" className="btn btn-primary mt-6" onClick={() => setExportOpen(true)}>{t("history.export")}</button>
+      <button type="button" className="btn btn-primary mt-6" onClick={() => { if (gate.allowPremium()) setExportOpen(true); }}>{t("history.export")}</button>
       </div>
       </div>
       <div id="print-history" className="hidden" />
@@ -137,6 +139,12 @@ export function HistoryScreen() {
           <button type="button" className="btn btn-secondary w-full" onClick={() => printRange(30)}>{t("history.range30")}</button>
         </Sheet>
       ) : null}
+      <FeatureSheets
+        mode={gate.mode}
+        next={gate.next}
+        onClose={gate.close}
+        onTrialConfirm={gate.confirmTrial}
+      />
     </div>
   );
 }

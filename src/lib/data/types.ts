@@ -64,6 +64,8 @@ export type AdminFilter = PaymentStatus | "all";
 export interface Repo {
   getUserByAuthId(authId: string): Promise<UserRow | null>;
   createUser(input: NewUser): Promise<UserRow>;
+  /** `user_entitlements.trial_ends_at`, or null when the row is missing. */
+  getTrialEndsAt(userId: string): Promise<string | null>;
   listPaymentsForUser(userId: string): Promise<PaymentRow[]>;
   countPending(userId: string): Promise<number>;
   createPayment(input: NewPayment): Promise<CreatePaymentResult>;

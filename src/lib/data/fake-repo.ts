@@ -86,6 +86,10 @@ export class FakeRepo implements Repo {
     return { ...user };
   }
 
+  async getTrialEndsAt(): Promise<string | null> {
+    return null;
+  }
+
   async listPaymentsForUser(userId: string): Promise<PaymentRow[]> {
     return [...store().payments.values()]
       .filter((p) => p.user_id === userId)

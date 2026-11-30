@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { signInWithGoogle, signOut } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
 import { Sparkle } from "@/components/Sparkle";
 import { THEME_EVENT, applyContrast, applyTextScale, switchTheme } from "@/lib/appearance";
 import { locales, type Locale } from "@/i18n/routing";
 import { rememberLocaleChoice } from "@/i18n/locale-choice";
+import { daysRemaining } from "@/lib/entitlement";
+import { formatDate, formatNumber } from "@/lib/format";
 import { TEXT_SCALES, THEME_CHOICES, type TextScale, type ThemeChoice } from "@/lib/theme";
 import { Icon, Segmented, Sheet, Toggle } from "./chrome";
+import { FeatureSheets, useFeatureGate } from "./PremiumGate";
 import { useCare } from "./store";
 
 export function ProfileScreen({
@@ -24,7 +27,9 @@ export function ProfileScreen({
 }) {
   const t = useTranslations("care");
   const locale = useLocale() as Locale;
-  const { profile, session, setName } = useCare();
+  const router = useRouter();
+  const { profile, session, setName, entitlement } = useCare();
+  const gate = useFeatureGate("/profile");
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState(profile.name);
   const [language, setLanguage] = useState(false);
@@ -62,14 +67,16 @@ export function ProfileScreen({
         <button type="button" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-accent-soft px-5 font-medium text-accent-ink" onClick={() => { setDraft(profile.name); setEdit(true); }}>{t("profile.edit")}</button>
       </section>
 
+      {profile.signedIn && entitlement.confirmed ? <PlanSummary /> : null}
+
       <p className="label-micro mt-6">{t("profile.careTeam")}</p>
       <Link href="/care" className="card mt-2 flex min-h-14 items-center px-4 font-medium text-accent-ink">{t("profile.addCaregiver")}</Link>
 
       <p className="label-micro mt-6">{t("profile.prescriptions")}</p>
-      <Link href="/prescriptions" className="card mt-2 flex min-h-14 items-center justify-between px-4">
+      <button type="button" className="card mt-2 flex min-h-14 w-full items-center justify-between px-4 text-left" onClick={() => { if (gate.allowPremium()) router.push("/prescriptions"); }}>
         <span className="inline-flex items-center gap-3"><Icon name="star" size={18} />{t("profile.myPrescriptions")}</span>
         <Icon name="chevron" size={18} />
-      </Link>
+      </button>
 
       </div>
       <div>
@@ -160,6 +167,46 @@ export function ProfileScreen({
           </ul>
         </Sheet>
       ) : null}
+      <FeatureSheets
+        mode={gate.mode}
+        next={gate.next}
+        onClose={gate.close}
+        onTrialConfirm={gate.confirmTrial}
+      />
     </div>
+  );
+}
+
+function PlanSummary() {
+  const t = useTranslations("care");
+  const locale = useLocale() as Locale;
+  const { entitlement } = useCare();
+  const end =
+    entitlement.state === "premium"
+      ? entitlement.premiumEndsAt
+      : entitlement.state === "trial"
+        ? entitlement.trialEndsAt
+        : null;
+  const title =
+    entitlement.state === "premium"
+      ? t("premium.chipPremium")
+      : entitlement.state === "trial"
+        ? t("premium.chipTrial", { days: formatNumber(daysRemaining(end), locale) })
+        : t("premium.chipFree");
+  const href = entitlement.state === "premium" ? "/account" : "/pay";
+
+  return (
+    <>
+      <p className="label-micro mt-6">{t("premium.yourPlan")}</p>
+      <Link href={href} className="card mt-2 flex min-h-14 items-center justify-between gap-3 px-4" data-testid="profile-plan-state">
+        <span className="min-w-0">
+          <span className="block font-medium">{title}</span>
+          {end ? <span className="block text-small text-ink-2">{t("premium.until", { date: formatDate(end, locale) })}</span> : null}
+        </span>
+        <span className="shrink-0 text-small font-medium text-accent-ink">
+          {entitlement.state === "premium" ? t("profile.plan") : t("premium.getPremium")}
+        </span>
+      </Link>
+    </>
   );
 }
