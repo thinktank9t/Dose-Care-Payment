@@ -2,7 +2,7 @@
   "meta": {
     "siteName": "Dose Care",
     "premium": "Dose Care Premium",
-    "description": "Unlimited caregivers, patients and stored prescriptions for the Dose Care medication-reminder app. Pay with bKash.",
+    "description": "Medicines and reminders stay free. Premium adds one caregiver, up to 5 prescriptions, and PDF export. Pay with bKash.",
     "titleTemplate": "{title} · Dose Care Premium"
   },
   "nav": {
@@ -40,17 +40,22 @@
     "free": "Free",
     "premium": "Premium",
     "included": "Included",
+    "none": "None",
     "unlimited": "Unlimited",
     "reminders": "Reminders and schedules",
+    "history": "Dose history",
+    "pdf": "PDF export",
     "caregivers": "Caregivers",
-    "patients": "Patients you care for",
+    "patients": "People you care for",
     "prescriptions": "Stored prescriptions",
     "people": "{count, plural, one {# person} other {# people}}",
     "upTo": "Up to {count, number}",
     "remindersHint": "Dose times with a gentle alert",
-    "caregiversHint": "Family who can see and mark your doses",
-    "patientsHint": "People you look after in the app",
-    "prescriptionsHint": "Prescription photos you keep"
+    "historyHint": "See what you took, on screen",
+    "pdfHint": "A file of your dose history",
+    "caregiversHint": "One person who can see and mark your doses",
+    "patientsHint": "Looking after someone does not need Premium",
+    "prescriptionsHint": "Photos of prescriptions you keep"
   },
   "plans": {
     "monthly": "Monthly",
@@ -160,12 +165,15 @@
     "codeAnonymousUser": "This account is anonymous. Please sign in with Google in the app first, then try again.",
     "bannerTitle": "Already paid?",
     "bannerBody": "See whether Premium is on, how many days are left, or whether a payment is still being checked.",
-    "bannerCta": "Check my status"
+    "bannerCta": "Check my status",
+    "billingTitle": "Billing",
+    "billingBody": "Your plan, how long it lasts, and your payment history.",
+    "billingCta": "View billing"
   },
   "landing": {
     "label": "Dose Care Premium",
-    "title": "Care for everyone you love, without limits.",
-    "subtitle": "Dose Care keeps medication schedules on track. Premium removes the caps on caregivers, patients and stored prescriptions — so the whole family can help.",
+    "title": "Medicines stay free. Premium adds the rest.",
+    "subtitle": "Reminders and on-screen history stay free. Premium adds one caregiver, up to 5 prescriptions, and a PDF of your history.",
     "cta": "Get Premium",
     "ctaAccount": "View your plan",
     "secondaryCta": "See what's included",
@@ -189,7 +197,7 @@
     "faq2Q": "What if I pay while I'm already Premium?",
     "faq2A": "The new period is added on top of your current end date. Nothing is lost.",
     "faq3Q": "What happens when Premium ends?",
-    "faq3A": "Nothing is deleted. Caregivers and patients beyond the free limit are paused until you renew.",
+    "faq3A": "Nothing is deleted. Medicines and reminders keep working. Caregiver access, prescriptions, and PDF export pause until you renew.",
     "alreadyPaid": "Already a member?",
     "checkStatusCta": "Check your Premium status",
     "faqTitle": "Common questions"

@@ -25,18 +25,20 @@ export function bdtPrices(): Record<PlanPeriod, number> {
 }
 
 /**
- * Feature comparison table. Strings are i18n keys under `features`. A value
- * is "included", "unlimited", or a limit with its unit, so the cell can say
- * "1 person" / "Up to 3" rather than a bare number.
+ * Feature comparison. Matches the phone: medicines, reminders, on-screen
+ * history, and caring for someone stay free. Premium adds one caregiver,
+ * up to 5 prescriptions, and PDF export.
  */
-export type FeatureValue = "included" | "unlimited" | { people: number } | { upTo: number };
+export type FeatureValue = "included" | "none" | "unlimited" | { people: number } | { upTo: number };
 export const FEATURE_ROWS: readonly {
-  key: "reminders" | "caregivers" | "patients" | "prescriptions";
+  key: "reminders" | "history" | "pdf" | "caregivers" | "prescriptions" | "patients";
   free: FeatureValue;
   premium: FeatureValue;
 }[] = [
   { key: "reminders", free: "included", premium: "included" },
-  { key: "caregivers", free: { people: 1 }, premium: "unlimited" },
-  { key: "patients", free: { people: 1 }, premium: "unlimited" },
-  { key: "prescriptions", free: { upTo: 3 }, premium: "unlimited" },
+  { key: "history", free: "included", premium: "included" },
+  { key: "pdf", free: "none", premium: "included" },
+  { key: "caregivers", free: "none", premium: { people: 1 } },
+  { key: "prescriptions", free: "none", premium: { upTo: 5 } },
+  { key: "patients", free: "included", premium: "included" },
 ];

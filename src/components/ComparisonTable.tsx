@@ -5,6 +5,7 @@ import { Sparkle } from "./Sparkle";
 /** "1 person" / "১ জন", "Up to 3" / "সর্বোচ্চ ৩টি": numbers in the page's own digits. */
 function cell(t: ReturnType<typeof useTranslations<"features">>, v: FeatureValue) {
   if (v === "included") return t("included");
+  if (v === "none") return t("none");
   if (v === "unlimited") return t("unlimited");
   if ("people" in v) return t("people", { count: v.people });
   return t("upTo", { count: v.upTo });
