@@ -59,7 +59,7 @@ export default async function AccountPage({
   const planLine = (() => {
     if (kind === "active" && billing.kind === "active") {
       const period = billing.period ? tp(billing.period) : null;
-      const when = billing.until ? t("renews", { date: formatDate(billing.until, locale) }) : t("noExpiry");
+      const when = t("renews", { date: formatDate(billing.until, locale) });
       return period ? t("periodAndDate", { period, date: when }) : when;
     }
     if (kind === "trial" && entitlement.trialEndsAt) {
