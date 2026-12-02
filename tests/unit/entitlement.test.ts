@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   canExportPdf,
   canInviteCaregiver,
+  canRemoveCaregiver,
   canUsePrescriptions,
   deriveEntitlement,
   guestEntitlement,
@@ -98,4 +99,7 @@ test("invite gate ignores a stored code: free pays, trial warns, premium opens",
   assert.equal(inviteGate(free), "premium");
   assert.equal(inviteGate(trial), "trial");
   assert.equal(inviteGate(premium), "open");
+  assert.equal(canRemoveCaregiver(free), true);
+  assert.equal(canRemoveCaregiver(trial), false);
+  assert.equal(canRemoveCaregiver(premium), true);
 });

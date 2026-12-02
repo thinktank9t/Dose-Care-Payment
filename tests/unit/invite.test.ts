@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyInviteError, classifyJoinError, newInviteCode } from "../../src/lib/care/invite";
+import { classifyInviteError, classifyJoinError, classifyRemoveError, newInviteCode } from "../../src/lib/care/invite";
 
 test("a caregiver-slot denial stays distinct from a full slot", () => {
   assert.equal(
@@ -17,6 +17,11 @@ test("a free owner's code is refused differently from a wrong code", () => {
     "unavailable",
   );
   assert.equal(classifyJoinError("Invalid or expired invite code"), "bad");
+});
+
+test("removing a trial caregiver is locked, any other refusal is a failure", () => {
+  assert.equal(classifyRemoveError("During your trial this caregiver cannot be removed"), "locked");
+  assert.equal(classifyRemoveError("permission denied"), "failed");
 });
 
 test("a new invite code is 6 shareable characters", () => {

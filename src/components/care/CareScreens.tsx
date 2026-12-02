@@ -11,6 +11,7 @@ import { formatClock, scheduledDoses, todayKey } from "@/lib/care/schedule";
 import { localizeDigits } from "@/lib/format";
 import type { Permissions } from "@/lib/care/types";
 import { DoseFlag, EmptyState, Icon, MedGlyph, ScreenHeader, Segmented, Sheet, Toggle } from "./chrome";
+import { HelpersList } from "./HelpersList";
 import { FeatureSheets, useFeatureGate } from "./PremiumGate";
 import { useCare } from "./store";
 
@@ -87,7 +88,7 @@ export function CareScreen() {
           </button>
           {inviteBusy ? <p className="mt-2 text-small text-ink-2">{t("carePage.inviteSaving")}</p> : null}
           {inviteError ? <p className="mt-2 text-small text-warn">{inviteError}</p> : null}
-          <EmptyState icon={<Icon name="users" size={40} />} title={t("carePage.emptyHelpTitle")} body={t("carePage.emptyHelpBody")} />
+          <HelpersList />
         </>
       ) : (
         <>

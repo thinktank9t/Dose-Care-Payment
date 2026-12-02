@@ -77,6 +77,11 @@ export function canInviteCaregiver(entitlement: Entitlement): boolean {
   return entitlement.confirmed && entitlement.state !== "free";
 }
 
+/** A trial locks the accepted caregiver in. Free may remove the paused link. Premium may replace them. */
+export function canRemoveCaregiver(entitlement: Entitlement): boolean {
+  return entitlement.confirmed && entitlement.state !== "trial";
+}
+
 /**
  * What the invite button may open. An existing code does not change this:
  * Free stays on the checkout sheet, and a trial always gets the warning first.

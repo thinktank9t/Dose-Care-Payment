@@ -16,6 +16,14 @@ export function newInviteCode(): string {
 export type JoinWrite = "ok" | "bad" | "local" | "unavailable";
 
 /** A real code whose owner is Free is distinct from a wrong or expired code. */
+export type RemoveWrite = "ok" | "local" | "locked" | "failed";
+
+/** The trial trigger refuses removal of an accepted caregiver. */
+export function classifyRemoveError(message: string): Exclude<RemoveWrite, "ok" | "local"> {
+  if (message.toLowerCase().includes("cannot be removed")) return "locked";
+  return "failed";
+}
+
 export function classifyJoinError(message: string): Exclude<JoinWrite, "ok" | "local"> {
   if (message.toLowerCase().includes("not on a trial or premium")) return "unavailable";
   return "bad";

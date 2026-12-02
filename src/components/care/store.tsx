@@ -4,9 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   archiveMedicine,
   pullCare,
+  pushDecideHelper,
   pushDose,
   pushInvite,
   pushJoin,
+  pushRemoveHelper,
   pushLeave,
   pushMedicine,
   pushPermission,
@@ -14,7 +16,7 @@ import {
   type RemoteCare,
 } from "@/lib/actions/care-sync";
 import { isUuid } from "@/lib/care/db-map";
-import type { InviteWrite } from "@/lib/care/invite";
+import type { InviteWrite, RemoveWrite } from "@/lib/care/invite";
 import { sampleCircle } from "@/lib/care/schedule";
 import { guestEntitlement, type Entitlement } from "@/lib/entitlement";
 import type {
@@ -47,6 +49,7 @@ function emptyProfile(): Profile {
     medicines: [],
     logs: [],
     people: [],
+    helpers: [],
     personLogs: {},
     prescriptions: [],
   };
@@ -63,6 +66,7 @@ function hydrate(raw: unknown): Profile {
     medicines: Array.isArray(value.medicines) ? value.medicines : [],
     logs: Array.isArray(value.logs) ? value.logs : [],
     people: Array.isArray(value.people) ? value.people : [],
+    helpers: Array.isArray(value.helpers) ? value.helpers : [],
     personLogs: value.personLogs && typeof value.personLogs === "object" ? value.personLogs : {},
     prescriptions: Array.isArray(value.prescriptions) ? value.prescriptions : [],
   };
@@ -92,6 +96,7 @@ function mergeRemote(current: Profile, remote: RemoteCare, sessionName: string):
     medicines: [...remote.medicines, ...localOnly],
     logs: [...remote.logs, ...extraLogs],
     people: remote.people,
+    helpers: remote.helpers,
     inviteCode: remote.inviteCode,
     onboarded: current.onboarded || remote.medicines.length > 0 || remote.age != null || remote.reasons.length > 0,
   };
@@ -142,6 +147,8 @@ type CareApi = {
   setSupply: (id: string, patch: Partial<Pick<Medicine, "stock" | "packSize" | "refillAt" | "trackSupply">>, personId?: string) => void;
   setInvite: (code: string | null) => Promise<InviteWrite>;
   join: (code: string) => Promise<"ok" | "own" | "bad" | "unavailable">;
+  removeHelper: (id: string) => Promise<RemoveWrite>;
+  decideHelper: (id: string, approve: boolean) => Promise<"ok" | "failed" | "local">;
   cancelRequest: (personId: string) => void;
   stopCaring: (personId: string) => void;
   setPermission: (personId: string, key: keyof Permissions, value: boolean) => void;
@@ -377,6 +384,25 @@ export function CareProvider({
           };
         });
         return "ok";
+      },
+      removeHelper: async (id) => {
+        const result = await pushRemoveHelper(id);
+        if (result === "ok" || result === "local") {
+          update((current) => ({ ...current, helpers: current.helpers.filter((helper) => helper.id !== id) }));
+        }
+        return result;
+      },
+      decideHelper: async (id, approve) => {
+        const result = await pushDecideHelper(id, approve);
+        if (result === "ok" || result === "local") {
+          update((current) => ({
+            ...current,
+            helpers: approve
+              ? current.helpers.map((helper) => (helper.id === id ? { ...helper, status: "active" } : helper))
+              : current.helpers.filter((helper) => helper.id !== id),
+          }));
+        }
+        return result;
       },
       cancelRequest: (personId) => {
         update((current) => ({ ...current, people: current.people.filter((person) => person.id !== personId) }));
