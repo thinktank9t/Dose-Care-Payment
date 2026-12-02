@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/routing";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getRepo } from "@/lib/data/repo";
 import { planStatus } from "@/lib/plan-status";
+import { deriveEntitlement } from "@/lib/entitlement";
 import { formatBdt, formatDate, formatDateTime, userReference } from "@/lib/format";
 import { SectionLabel } from "@/components/SectionLabel";
 import { Sparkle } from "@/components/Sparkle";
@@ -36,24 +37,42 @@ export default async function AccountPage({
   const tp = await getTranslations("plans");
   const repo = await getRepo();
   const payments = await repo.listPaymentsForUser(user.id);
-  const status = planStatus(user);
+  const trialEndsAt = await repo.getTrialEndsAt(user.id);
+  const entitlement = deriveEntitlement(
+    {
+      plan: user.plan,
+      premiumUntil: user.premium_until,
+      planPeriod: user.plan_period,
+    },
+    trialEndsAt,
+  );
+  const billing = planStatus(user);
+  const kind =
+    entitlement.state === "premium"
+      ? "active"
+      : entitlement.state === "trial"
+        ? "trial"
+        : billing.kind === "ended"
+          ? "ended"
+          : "free";
 
   const planLine = (() => {
-    switch (status.kind) {
-      case "active": {
-        const period = status.period ? tp(status.period) : null;
-        const when = status.until ? t("renews", { date: formatDate(status.until, locale) }) : t("noExpiry");
-        return period ? t("periodAndDate", { period, date: when }) : when;
-      }
-      case "ended":
-        return t("ended", { date: formatDate(status.until, locale) });
-      default:
-        return null;
+    if (kind === "active" && billing.kind === "active") {
+      const period = billing.period ? tp(billing.period) : null;
+      const when = t("renews", { date: formatDate(billing.until, locale) });
+      return period ? t("periodAndDate", { period, date: when }) : when;
     }
+    if (kind === "trial" && entitlement.trialEndsAt) {
+      return t("trialUntil", { date: formatDate(entitlement.trialEndsAt, locale) });
+    }
+    if (kind === "ended" && billing.kind === "ended") {
+      return t("ended", { date: formatDate(billing.until, locale) });
+    }
+    return null;
   })();
 
-  const cta =
-    status.kind === "active" ? t("extend") : status.kind === "ended" ? t("renew") : t("getPremium");
+  const cta = kind === "active" ? t("extend") : kind === "ended" ? t("renew") : t("getPremium");
+  const title = kind === "active" ? t("premium") : kind === "trial" ? t("trial") : kind === "ended" ? t("freePlan") : t("freePlan");
 
   return (
     <div className="container-page py-8 lg:py-10">
@@ -66,13 +85,13 @@ export default async function AccountPage({
         </section>
 
         {/* Plan card */}
-        <section className="card p-6" data-testid="plan-card" data-plan-status={status.kind}>
+        <section className="card p-6" data-testid="plan-card" data-plan-status={kind}>
           <SectionLabel>{t("yourPlan")}</SectionLabel>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="flex items-center gap-2" data-testid="plan-title">
-                {status.kind === "active" ? <Sparkle size={18} className="text-accent" /> : null}
-                {status.kind === "active" ? t("premium") : t("freePlan")}
+                {kind === "active" ? <Sparkle size={18} className="text-accent" /> : null}
+                {title}
               </h2>
               {planLine ? (
                 <p className="mt-2 text-ink-2" data-testid="plan-line">

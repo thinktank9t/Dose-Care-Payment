@@ -48,7 +48,7 @@ export default async function PayPage({
         <ScreenHeader title={t("title")} backHref="/get-premium" />
         <p className="mt-2 text-body-lg text-ink-2">{t("subtitle")}</p>
 
-        {status.kind === "active" && status.until ? (
+        {status.kind === "active" ? (
           <p className="mt-5 rounded-2xl bg-accent-soft px-4 py-3 text-small text-accent-ink">
             {t("alreadyPremium", { date: formatDate(status.until, loc) })}
           </p>

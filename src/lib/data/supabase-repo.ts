@@ -63,6 +63,17 @@ export class SupabaseRepo implements Repo {
     return data as UserRow;
   }
 
+  async getTrialEndsAt(userId: string): Promise<string | null> {
+    const { data, error } = await this.db
+      .from("user_entitlements")
+      .select("trial_ends_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const value = (data as { trial_ends_at?: unknown }).trial_ends_at;
+    return typeof value === "string" ? value : null;
+  }
+
   async listPaymentsForUser(userId: string): Promise<PaymentRow[]> {
     const { data, error } = await this.db
       .from("payments")

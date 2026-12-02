@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   isUuid,
   logFromDb,
+  helperFromLink,
   medicineFromRows,
   medicineInsert,
   medicinePatch,
@@ -16,7 +17,8 @@ import {
   type DbMedicine,
   type DbSchedule,
 } from "@/lib/care/db-map";
-import type { DoseLog, Medicine, Permissions } from "@/lib/care/types";
+import { classifyInviteError, classifyJoinError, classifyRemoveError, type InviteWrite, type JoinWrite, type RemoveWrite } from "@/lib/care/invite";
+import type { DoseLog, Helper, Medicine, Permissions } from "@/lib/care/types";
 import { isFakeBackend } from "@/lib/env";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -28,6 +30,7 @@ export type RemoteCare = {
   medicines: Medicine[];
   logs: DoseLog[];
   people: ReturnType<typeof personFromLink>[];
+  helpers: Helper[];
 };
 
 const MED_COLUMNS =
@@ -104,7 +107,7 @@ export async function pullCare(): Promise<RemoteCare | null> {
   const { db, userId } = ctx;
   // These four only need the user id, so they go out together instead of one
   // after another (each round trip to the database is the slow part).
-  const [{ data: user, error }, own, { data: inviteRows }, { data: caredRows }] = await Promise.all([
+  const [{ data: user, error }, own, { data: inviteRows }, { data: caredRows }, { data: helperRows }] = await Promise.all([
     db.from("users").select("name,age,usage_reasons").eq("id", userId).maybeSingle(),
     loadMedicines(db, [userId]),
     db
@@ -119,11 +122,17 @@ export async function pullCare(): Promise<RemoteCare | null> {
       .select("id,patient_id,caregiver_user_id,status,permissions,invite_code")
       .eq("caregiver_user_id", userId)
       .in("status", ["requested", "active"]),
+    db
+      .from("caregiver_links")
+      .select("id,caregiver_user_id,status")
+      .eq("patient_id", userId)
+      .in("status", ["requested", "active"]),
   ]);
   if (error) throw new Error(error.message);
 
   const cared = (caredRows ?? []) as DbLink[];
-  const nameIds = cared.map((link) => link.patient_id);
+  const helping = (helperRows ?? []) as { id: string; caregiver_user_id: string | null; status: string }[];
+  const nameIds = [...cared.map((link) => link.patient_id), ...helping.map((link) => link.caregiver_user_id).filter((id): id is string => Boolean(id))];
   // The people I care for: their medicines and their names, also in parallel.
   const [caredBundle, { data: names }] = await Promise.all([
     loadMedicines(db, cared.filter((link) => link.status === "active").map((link) => link.patient_id)),
@@ -149,6 +158,9 @@ export async function pullCare(): Promise<RemoteCare | null> {
         link.patient_id,
       ),
     ),
+    helpers: helping
+      .map((link) => helperFromLink(link, link.caregiver_user_id ? nameOf.get(link.caregiver_user_id) || "" : ""))
+      .filter((helper): helper is Helper => helper !== null),
   };
 }
 
@@ -231,22 +243,42 @@ export async function pushProfile(patch: { name?: string; age?: number | null; r
   if (error) console.error("profile save failed", error.message);
 }
 
-export async function pushInvite(code: string | null): Promise<void> {
+export async function pushInvite(code: string | null): Promise<InviteWrite> {
+  if (isFakeBackend()) return "local";
   const ctx = await context();
-  if (!ctx || !isUuid(ctx.authId)) return;
+  if (!ctx || !isUuid(ctx.authId)) return "failed";
   if (!code) {
     const { error } = await ctx.db
       .from("caregiver_links")
       .update({ status: "revoked", updated_at: new Date().toISOString() })
       .eq("patient_id", ctx.userId)
       .eq("status", "pending");
-    if (error) console.error("invite revoke failed", error.message);
-    return;
+    if (error) {
+      console.error("invite revoke failed", error.message);
+      return "failed";
+    }
+    return "ok";
   }
-  const { data: existing } = await ctx.db.from("caregiver_links").select("id").eq("patient_id", ctx.userId).eq("invite_code", code).maybeSingle();
+
+  const { data: state, error: stateError } = await ctx.db.rpc("entitlement_state", {
+    p_user_id: ctx.userId,
+  });
+  if (stateError || (state !== "trial" && state !== "premium")) return "denied";
+
+  const { data: existing, error: lookupError } = await ctx.db
+    .from("caregiver_links")
+    .select("id")
+    .eq("patient_id", ctx.userId)
+    .eq("invite_code", code)
+    .maybeSingle();
+  if (lookupError) return classifyInviteError(lookupError.message, lookupError.code);
   if (existing) {
-    await ctx.db.from("caregiver_links").update({ status: "pending", updated_at: new Date().toISOString() }).eq("id", (existing as { id: string }).id);
-    return;
+    const { error } = await ctx.db
+      .from("caregiver_links")
+      .update({ status: "pending", updated_at: new Date().toISOString() })
+      .eq("id", (existing as { id: string }).id);
+    if (error) return classifyInviteError(error.message, error.code);
+    return "ok";
   }
   const { error } = await ctx.db.from("caregiver_links").insert({
     patient_id: ctx.userId,
@@ -255,15 +287,48 @@ export async function pushInvite(code: string | null): Promise<void> {
     status: "pending",
     permissions: permsToDb({ seeDoses: true, markDoses: true, editMedicines: true, seeHistory: true }),
   });
-  if (error) console.error("invite save failed", error.message);
+  if (error) return classifyInviteError(error.message, error.code);
+  return "ok";
 }
 
-export async function pushJoin(code: string): Promise<"ok" | "bad" | "local"> {
+export async function pushRemoveHelper(linkId: string): Promise<RemoveWrite> {
+  if (isFakeBackend()) return "local";
+  const ctx = await context();
+  if (!ctx || !isUuid(linkId)) return "failed";
+  const { data, error } = await ctx.db
+    .from("caregiver_links")
+    .update({ status: "revoked", updated_at: new Date().toISOString() })
+    .eq("id", linkId)
+    .eq("patient_id", ctx.userId)
+    .select("id");
+  if (error) return classifyRemoveError(error.message);
+  if (!data || data.length === 0) return "failed";
+  return "ok";
+}
+
+export async function pushDecideHelper(linkId: string, approve: boolean): Promise<"ok" | "failed" | "local"> {
+  if (isFakeBackend()) return "local";
+  const ctx = await context();
+  if (!ctx || !isUuid(linkId)) return "failed";
+  const { error } = await ctx.db.rpc(approve ? "approve_caregiver_request" : "reject_caregiver_request", {
+    p_link_id: linkId,
+  });
+  if (error) {
+    console.error("helper decision failed", error.message);
+    return "failed";
+  }
+  return "ok";
+}
+
+export async function pushJoin(code: string): Promise<JoinWrite> {
   const ctx = await context();
   if (!ctx) return "local";
   const { data, error } = await ctx.db.rpc("accept_caregiver_invite", { p_code: code, p_caregiver_user_id: ctx.userId });
   if (error || !data) {
-    if (error) console.error("join failed", error.message);
+    if (error) {
+      console.error("join failed", error.message);
+      return classifyJoinError(error.message);
+    }
     return "bad";
   }
   return "ok";

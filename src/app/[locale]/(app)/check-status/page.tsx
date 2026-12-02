@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { PremiumStatusCheck } from "@/components/PremiumStatusCheck";
 import { ScreenHeader } from "@/components/care/chrome";
+import { getSession } from "@/lib/auth/session";
 import { supportEmail } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,6 +18,18 @@ export default async function CheckStatusPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // The signed-in account already knows the email. Billing shows the plan
+  // and the payment history, so the email form is only for a signed-out visit.
+  let signedIn = false;
+  try {
+    signedIn = Boolean(await getSession());
+  } catch {
+    signedIn = false;
+  }
+  if (signedIn) {
+    redirect({ href: "/account", locale });
+    return null;
+  }
   const t = await getTranslations("checkStatus");
 
   return (

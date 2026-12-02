@@ -7,14 +7,13 @@ export type PlanColumns = {
 };
 
 /**
- * Mirrors the app's status rules and `public.is_premium()`:
- *   premium  = plan = 'premium' AND (premium_until IS NULL OR premium_until > now())
- *   ended    = not premium AND premium_until is in the past (even if plan = 'free')
- *   free     = never subscribed (premium_until IS NULL)
+ * Same Premium rule as the care screens: the plan word and a future end date.
+ * A Premium word with no end date does not count. A past end date stays
+ * "ended" even after the plan word is set back to free, so billing can show it.
  */
 export type PlanStatus =
   | { kind: "free" }
-  | { kind: "active"; period: PlanPeriod | null; until: Date | null }
+  | { kind: "active"; period: PlanPeriod | null; until: Date }
   | { kind: "ended"; until: Date };
 
 export function planStatus(user: PlanColumns, now: Date = new Date()): PlanStatus {
@@ -24,7 +23,7 @@ export function planStatus(user: PlanColumns, now: Date = new Date()): PlanStatu
       ? user.plan_period
       : null;
 
-  if (user.plan === "premium" && (until === null || until.getTime() > now.getTime())) {
+  if (user.plan === "premium" && until !== null && until.getTime() > now.getTime()) {
     return { kind: "active", period, until };
   }
   if (until !== null && until.getTime() <= now.getTime()) {
