@@ -6,6 +6,7 @@ import {
   canUsePrescriptions,
   deriveEntitlement,
   guestEntitlement,
+  inviteGate,
 } from "../../src/lib/entitlement";
 
 const now = new Date("2026-12-01T12:00:00Z");
@@ -79,4 +80,22 @@ test("a guest is unconfirmed and unlocks nothing", () => {
   assert.equal(entitlement.confirmed, false);
   assert.equal(canUsePrescriptions(entitlement), false);
   assert.equal(canInviteCaregiver(entitlement), false);
+  assert.equal(inviteGate(entitlement), "sign");
+});
+
+test("invite gate ignores a stored code: free pays, trial warns, premium opens", () => {
+  const free = deriveEntitlement({ plan: "free", premiumUntil: null, planPeriod: null }, null, now);
+  const trial = deriveEntitlement(
+    { plan: "free", premiumUntil: null, planPeriod: null },
+    "2026-12-13T18:00:00Z",
+    now,
+  );
+  const premium = deriveEntitlement(
+    { plan: "premium", premiumUntil: "2026-12-30T18:00:00Z", planPeriod: "monthly" },
+    null,
+    now,
+  );
+  assert.equal(inviteGate(free), "premium");
+  assert.equal(inviteGate(trial), "trial");
+  assert.equal(inviteGate(premium), "open");
 });

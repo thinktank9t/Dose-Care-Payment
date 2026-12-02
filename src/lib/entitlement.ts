@@ -77,6 +77,19 @@ export function canInviteCaregiver(entitlement: Entitlement): boolean {
   return entitlement.confirmed && entitlement.state !== "free";
 }
 
+/**
+ * What the invite button may open. An existing code does not change this:
+ * Free stays on the checkout sheet, and a trial always gets the warning first.
+ */
+export type InviteGate = "sign" | "premium" | "trial" | "open";
+
+export function inviteGate(entitlement: Entitlement): InviteGate {
+  if (!entitlement.confirmed) return "sign";
+  if (entitlement.state === "premium") return "open";
+  if (entitlement.state === "trial") return "trial";
+  return "premium";
+}
+
 export function daysRemaining(iso: string | null, now: Date = new Date()): number {
   const end = parseDate(iso);
   if (!end) return 0;

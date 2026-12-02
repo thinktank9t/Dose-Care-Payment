@@ -16,6 +16,7 @@ import {
   type DbMedicine,
   type DbSchedule,
 } from "@/lib/care/db-map";
+import { classifyInviteError, classifyJoinError, type InviteWrite, type JoinWrite } from "@/lib/care/invite";
 import type { DoseLog, Medicine, Permissions } from "@/lib/care/types";
 import { isFakeBackend } from "@/lib/env";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -231,22 +232,42 @@ export async function pushProfile(patch: { name?: string; age?: number | null; r
   if (error) console.error("profile save failed", error.message);
 }
 
-export async function pushInvite(code: string | null): Promise<void> {
+export async function pushInvite(code: string | null): Promise<InviteWrite> {
+  if (isFakeBackend()) return "local";
   const ctx = await context();
-  if (!ctx || !isUuid(ctx.authId)) return;
+  if (!ctx || !isUuid(ctx.authId)) return "failed";
   if (!code) {
     const { error } = await ctx.db
       .from("caregiver_links")
       .update({ status: "revoked", updated_at: new Date().toISOString() })
       .eq("patient_id", ctx.userId)
       .eq("status", "pending");
-    if (error) console.error("invite revoke failed", error.message);
-    return;
+    if (error) {
+      console.error("invite revoke failed", error.message);
+      return "failed";
+    }
+    return "ok";
   }
-  const { data: existing } = await ctx.db.from("caregiver_links").select("id").eq("patient_id", ctx.userId).eq("invite_code", code).maybeSingle();
+
+  const { data: state, error: stateError } = await ctx.db.rpc("entitlement_state", {
+    p_user_id: ctx.userId,
+  });
+  if (stateError || (state !== "trial" && state !== "premium")) return "denied";
+
+  const { data: existing, error: lookupError } = await ctx.db
+    .from("caregiver_links")
+    .select("id")
+    .eq("patient_id", ctx.userId)
+    .eq("invite_code", code)
+    .maybeSingle();
+  if (lookupError) return classifyInviteError(lookupError.message, lookupError.code);
   if (existing) {
-    await ctx.db.from("caregiver_links").update({ status: "pending", updated_at: new Date().toISOString() }).eq("id", (existing as { id: string }).id);
-    return;
+    const { error } = await ctx.db
+      .from("caregiver_links")
+      .update({ status: "pending", updated_at: new Date().toISOString() })
+      .eq("id", (existing as { id: string }).id);
+    if (error) return classifyInviteError(error.message, error.code);
+    return "ok";
   }
   const { error } = await ctx.db.from("caregiver_links").insert({
     patient_id: ctx.userId,
@@ -255,15 +276,19 @@ export async function pushInvite(code: string | null): Promise<void> {
     status: "pending",
     permissions: permsToDb({ seeDoses: true, markDoses: true, editMedicines: true, seeHistory: true }),
   });
-  if (error) console.error("invite save failed", error.message);
+  if (error) return classifyInviteError(error.message, error.code);
+  return "ok";
 }
 
-export async function pushJoin(code: string): Promise<"ok" | "bad" | "local"> {
+export async function pushJoin(code: string): Promise<JoinWrite> {
   const ctx = await context();
   if (!ctx) return "local";
   const { data, error } = await ctx.db.rpc("accept_caregiver_invite", { p_code: code, p_caregiver_user_id: ctx.userId });
   if (error || !data) {
-    if (error) console.error("join failed", error.message);
+    if (error) {
+      console.error("join failed", error.message);
+      return classifyJoinError(error.message);
+    }
     return "bad";
   }
   return "ok";

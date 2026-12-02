@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
+import { newInviteCode, type InviteWrite } from "@/lib/care/invite";
 import { formatClock, scheduledDoses, todayKey } from "@/lib/care/schedule";
 import { localizeDigits } from "@/lib/format";
 import type { Permissions } from "@/lib/care/types";
@@ -16,23 +17,46 @@ import { useCare } from "./store";
 export function CareScreen() {
   const t = useTranslations("care");
   const locale = useLocale() as Locale;
-  const { profile, setInvite, cancelRequest } = useCare();
+  const { profile, entitlement, setInvite, cancelRequest } = useCare();
   const gate = useFeatureGate("/care");
   const [tab, setTab] = useState<"helping" | "care">("helping");
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const [shownCode, setShownCode] = useState<string | null>(null);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [signOpen, setSignOpen] = useState(false);
   const [undo, setUndo] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [inviteError, setInviteError] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const inviting = useRef(false);
+
+  function inviteErrorText(result: InviteWrite) {
+    if (result === "denied") return t("carePage.inviteDenied");
+    if (result === "full") return t("carePage.inviteFull");
+    return t("carePage.inviteFailed");
+  }
+
+  async function publishInvite() {
+    if (inviting.current) return;
+    inviting.current = true;
+    setInviteError("");
+    setInviteBusy(true);
+    try {
+      const code = profile.inviteCode ?? newInviteCode();
+      const result = await setInvite(code);
+      if (result === "ok" || result === "local") {
+        setShownCode(code);
+        return;
+      }
+      setInviteError(inviteErrorText(result));
+    } finally {
+      inviting.current = false;
+      setInviteBusy(false);
+    }
+  }
 
   function openInvite() {
-    gate.allowInvite(Boolean(profile.inviteCode), () => {
-      if (!profile.inviteCode) {
-        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        const bytes = crypto.getRandomValues(new Uint8Array(6));
-        setInvite(Array.from(bytes, (value) => alphabet[value % alphabet.length]).join(""));
-      }
-      setInviteOpen(true);
+    gate.allowInvite(() => {
+      void publishInvite();
     });
   }
 
@@ -61,6 +85,8 @@ export function CareScreen() {
             </span>
             <Icon name="chevron" size={18} />
           </button>
+          {inviteBusy ? <p className="mt-2 text-small text-ink-2">{t("carePage.inviteSaving")}</p> : null}
+          {inviteError ? <p className="mt-2 text-small text-warn">{inviteError}</p> : null}
           <EmptyState icon={<Icon name="users" size={40} />} title={t("carePage.emptyHelpTitle")} body={t("carePage.emptyHelpBody")} />
         </>
       ) : (
@@ -94,14 +120,15 @@ export function CareScreen() {
         </>
       )}
 
-      {inviteOpen && profile.inviteCode ? (
-        <Sheet title={t("carePage.codeTitle")} onClose={() => setInviteOpen(false)}>
-          <p className="text-center font-mono text-[28px] tracking-[0.18em] text-ink">{profile.inviteCode}</p>
+      {shownCode && entitlement.state !== "free" ? (
+        <Sheet title={t("carePage.codeTitle")} onClose={() => setShownCode(null)}>
+          <p className="text-center font-mono text-[28px] tracking-[0.18em] text-ink">{shownCode}</p>
           <p className="mt-2 text-center text-small text-ink-2">{t("carePage.inviteHint")}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" className="btn btn-secondary" onClick={async () => { await navigator.clipboard.writeText(profile.inviteCode || ""); setCopied(true); }}>{copied ? t("carePage.copied") : t("carePage.copy")}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => { if (navigator.share) void navigator.share({ text: profile.inviteCode || "" }); else void navigator.clipboard.writeText(profile.inviteCode || ""); }}>{t("carePage.share")}</button>
+            <button type="button" className="btn btn-secondary" onClick={async () => { await navigator.clipboard.writeText(shownCode); setCopied(true); }}>{copied ? t("carePage.copied") : t("carePage.copy")}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { if (navigator.share) void navigator.share({ text: shownCode }); else void navigator.clipboard.writeText(shownCode); }}>{t("carePage.share")}</button>
           </div>
+          {inviteError ? <p className="mt-2 text-small text-warn">{inviteError}</p> : null}
           <button type="button" className="btn btn-danger mt-3 w-full" onClick={() => setRevokeOpen(true)}>{t("carePage.revoke")}</button>
         </Sheet>
       ) : null}
@@ -109,14 +136,20 @@ export function CareScreen() {
         <Sheet title={t("carePage.revokeTitle")} onClose={() => setRevokeOpen(false)}>
           <p className="text-ink-2">{t("carePage.revokeBody")}</p>
           <button type="button" className="btn btn-danger mt-4 w-full" onClick={() => {
-            const previous = profile.inviteCode;
-            setInvite(null);
-            setRevokeOpen(false);
-            setInviteOpen(false);
-            if (previous) {
-              setUndo(previous);
-              window.setTimeout(() => setUndo(null), 5000);
-            }
+            const previous = shownCode;
+            void setInvite(null).then((result) => {
+              if (result !== "ok" && result !== "local") {
+                setInviteError(inviteErrorText(result));
+                setRevokeOpen(false);
+                return;
+              }
+              setShownCode(null);
+              setRevokeOpen(false);
+              if (previous) {
+                setUndo(previous);
+                window.setTimeout(() => setUndo(null), 5000);
+              }
+            });
           }}>{t("carePage.revoke")}</button>
         </Sheet>
       ) : null}
@@ -131,7 +164,15 @@ export function CareScreen() {
         <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4">
           <div className="flex w-full max-w-[440px] items-center justify-between rounded-2xl bg-ink px-4 py-3 text-bg">
             <span>{t("carePage.revoked")}</span>
-            <button type="button" className="font-medium" onClick={() => { setInvite(undo); setUndo(null); }}>{t("carePage.undo")}</button>
+            <button type="button" className="font-medium" onClick={() => {
+              const code = undo;
+              setUndo(null);
+              if (!code) return;
+              void setInvite(code).then((result) => {
+                if (result === "ok" || result === "local") setShownCode(code);
+                else setInviteError(inviteErrorText(result));
+              });
+            }}>{t("carePage.undo")}</button>
           </div>
         </div>
       ) : null}
@@ -157,15 +198,19 @@ export function JoinScreen() {
   const router = useRouter();
   const { profile, join } = useCare();
   const [code, setCode] = useState("");
-  const [error, setError] = useState<"own" | "bad" | null>(null);
+  const [error, setError] = useState<"own" | "bad" | "unavailable" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [signOpen, setSignOpen] = useState(false);
 
-  function send() {
+  async function send() {
     if (!profile.signedIn) {
       setSignOpen(true);
       return;
     }
-    const result = join(code);
+    setBusy(true);
+    setError(null);
+    const result = await join(code);
+    setBusy(false);
     if (result === "ok") router.push("/care");
     else setError(result);
   }
@@ -176,8 +221,8 @@ export function JoinScreen() {
       <ScreenHeader title={t("carePage.join")} onBack={() => router.push("/care")} />
       <label className="mt-6 block text-small text-ink-2" htmlFor="code">{t("carePage.code")}</label>
       <input id="code" className="field mt-2 w-full text-center font-mono text-[22px] tracking-[0.2em] uppercase" maxLength={6} value={code} placeholder={t("carePage.codePh")} onChange={(event) => setCode(event.target.value.toUpperCase())} />
-      {error ? <p className="mt-2 text-small text-warn">{error === "own" ? t("carePage.ownCode") : t("carePage.badCode")}</p> : null}
-      <button type="button" className="btn btn-primary mt-6 w-full" disabled={code.trim().length < 6} onClick={send}>{t("carePage.send")}</button>
+      {error ? <p className="mt-2 text-small text-warn">{error === "own" ? t("carePage.ownCode") : error === "unavailable" ? t("carePage.ownerFree") : t("carePage.badCode")}</p> : null}
+      <button type="button" className="btn btn-primary mt-6 w-full" disabled={busy || code.trim().length < 6} onClick={() => void send()}>{t("carePage.send")}</button>
       {signOpen ? <SignInSheet onClose={() => setSignOpen(false)} /> : null}
     </div>
     </div>

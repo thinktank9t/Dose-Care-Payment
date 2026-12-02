@@ -14,6 +14,7 @@ import {
   type RemoteCare,
 } from "@/lib/actions/care-sync";
 import { isUuid } from "@/lib/care/db-map";
+import type { InviteWrite } from "@/lib/care/invite";
 import { sampleCircle } from "@/lib/care/schedule";
 import { guestEntitlement, type Entitlement } from "@/lib/entitlement";
 import type {
@@ -139,8 +140,8 @@ type CareApi = {
   markDose: (args: MarkArgs) => void;
   refill: (id: string, add: number, personId?: string) => void;
   setSupply: (id: string, patch: Partial<Pick<Medicine, "stock" | "packSize" | "refillAt" | "trackSupply">>, personId?: string) => void;
-  setInvite: (code: string | null) => void;
-  join: (code: string) => "ok" | "own" | "bad";
+  setInvite: (code: string | null) => Promise<InviteWrite>;
+  join: (code: string) => Promise<"ok" | "own" | "bad" | "unavailable">;
   cancelRequest: (personId: string) => void;
   stopCaring: (personId: string) => void;
   setPermission: (personId: string, key: keyof Permissions, value: boolean) => void;
@@ -339,14 +340,26 @@ export function CareProvider({
           void pushMedicine({ ...med, ...patch }, owner);
         }
       },
-      setInvite: (code) => {
-        update((current) => ({ ...current, inviteCode: code }));
-        void pushInvite(code);
+      setInvite: async (code) => {
+        const result = await pushInvite(code);
+        if (result === "ok" || result === "local") {
+          update((current) => ({ ...current, inviteCode: code }));
+        }
+        return result;
       },
-      join: (code) => {
+      join: async (code) => {
         const trimmed = code.trim().toUpperCase();
         if (!/^[A-Z0-9]{6}$/.test(trimmed)) return "bad";
         if (profile.inviteCode && profile.inviteCode === trimmed) return "own";
+        const result = await pushJoin(trimmed);
+        if (result === "bad" || result === "unavailable") return result;
+        if (result === "ok") {
+          const snapshot = await pullCare();
+          if (snapshot) {
+            setProfile((current) => mergeRemote(current, snapshot, session?.name ?? ""));
+            return "ok";
+          }
+        }
         update((current) => {
           if (current.people.some((person) => person.id === `join-${trimmed}`)) return current;
           return {
@@ -362,15 +375,6 @@ export function CareProvider({
               ...current.people,
             ],
           };
-        });
-        void pushJoin(trimmed).then(async (result) => {
-          if (result === "local") return;
-          if (result !== "ok") {
-            setProfile((current) => ({ ...current, people: current.people.filter((person) => person.id !== `join-${trimmed}`) }));
-            return;
-          }
-          const snapshot = await pullCare();
-          if (snapshot) setProfile((current) => mergeRemote(current, snapshot, session?.name ?? ""));
         });
         return "ok";
       },

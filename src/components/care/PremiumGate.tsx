@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
-import { daysRemaining } from "@/lib/entitlement";
+import { daysRemaining, inviteGate } from "@/lib/entitlement";
 import { formatDate, formatNumber } from "@/lib/format";
 import { Sheet } from "./chrome";
 import { useCare } from "./store";
@@ -39,21 +39,25 @@ export function useFeatureGate(next: string) {
   }
 
   /**
-   * A new invite on a trial asks first. An existing code just opens.
-   * Free goes to checkout. Premium runs immediately.
+   * Free goes to checkout, even when a code is already stored.
+   * Trial always warns first. Premium runs immediately.
    */
-  function allowInvite(hasCode: boolean, run: () => void) {
-    if (!signedIn()) return;
-    if (hasCode || entitlement.state === "premium") {
-      run();
+  function allowInvite(run: () => void) {
+    if (!profile.signedIn) {
+      setMode("sign");
       return;
     }
-    if (entitlement.state === "free") {
-      setMode("premium");
+    const gate = inviteGate(entitlement);
+    if (gate === "sign" || gate === "premium") {
+      setMode(gate);
       return;
     }
-    pending.current = run;
-    setMode("trial");
+    if (gate === "trial") {
+      pending.current = run;
+      setMode("trial");
+      return;
+    }
+    run();
   }
 
   function confirmTrial() {
