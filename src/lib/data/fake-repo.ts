@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type {
   AdminFilter,
   AdminPaymentRow,
+  ClaimRow,
   CreatePaymentResult,
   NewPayment,
   NewUser,
@@ -22,6 +23,7 @@ import type {
 type Store = {
   users: Map<string, UserRow>;
   payments: Map<string, PaymentRow>;
+  claims: Map<string, ClaimRow & { user_id: string }>;
   admins: Set<string>;
 };
 
@@ -32,6 +34,7 @@ function store(): Store {
     g.__doseCareFakeStore = {
       users: new Map(),
       payments: new Map(),
+      claims: new Map(),
       admins: new Set(["admin@example.com"]),
     };
   }
@@ -88,6 +91,20 @@ export class FakeRepo implements Repo {
 
   async getTrialEndsAt(): Promise<string | null> {
     return null;
+  }
+
+  async listClaimsForUser(userId: string): Promise<ClaimRow[]> {
+    return [...store().claims.values()]
+      .filter((claim) => claim.user_id === userId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((claim) => ({
+        id: claim.id,
+        trx_id: claim.trx_id,
+        amount: claim.amount,
+        status: claim.status,
+        note: claim.note,
+        created_at: claim.created_at,
+      }));
   }
 
   async listPaymentsForUser(userId: string): Promise<PaymentRow[]> {
@@ -182,4 +199,65 @@ export class FakeRepo implements Repo {
     p.verified_at = new Date().toISOString();
     return true;
   }
+}
+
+/**
+ * The in-memory stand-in for `claim_premium`: one transaction id, then the
+ * same grant the account page will list.
+ */
+export async function recordFakeClaim(input: {
+  authId: string;
+  name: string;
+  email: string;
+  trxId: string;
+  amount: number;
+  period: string;
+}): Promise<
+  | { code: "SUCCESS"; plan_period: string; premium_until: string }
+  | { code: "ALREADY_USED" | "INVALID_INPUT" }
+> {
+  const trxId = input.trxId.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,32}$/.test(trxId) || input.amount <= 0) {
+    return { code: "INVALID_INPUT" };
+  }
+  if (input.period !== "monthly" && input.period !== "yearly") {
+    return { code: "INVALID_INPUT" };
+  }
+  for (const claim of store().claims.values()) {
+    if (claim.trx_id === trxId) return { code: "ALREADY_USED" };
+  }
+
+  const repo = new FakeRepo();
+  const existing = await repo.getUserByAuthId(input.authId);
+  const user =
+    existing ??
+    (await repo.createUser({
+      authId: input.authId,
+      name: input.name,
+      email: input.email,
+      avatarUrl: null,
+    }));
+  const saved = store().users.get(user.id);
+  const now = new Date();
+  const current = saved?.premium_until ? new Date(saved.premium_until) : now;
+  const base = current > now ? current : now;
+  const until = addPeriod(base, input.period).toISOString();
+  if (saved) {
+    saved.plan = "premium";
+    saved.premium_until = until;
+    saved.plan_period = input.period;
+    saved.plan_source = "bkash";
+  }
+
+  const id = randomUUID();
+  store().claims.set(id, {
+    id,
+    user_id: user.id,
+    trx_id: trxId,
+    amount: input.amount,
+    status: "verified",
+    note: null,
+    created_at: now.toISOString(),
+  });
+  return { code: "SUCCESS", plan_period: input.period, premium_until: until };
 }

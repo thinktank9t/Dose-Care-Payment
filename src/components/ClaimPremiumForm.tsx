@@ -5,17 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
 import { formatBdt, formatDate, formatNumber } from "@/lib/format";
 import { normalizeTrxId } from "@/lib/trx";
-import { supabaseAnon } from "@/lib/supabase/anon";
+import { loadClaimPlans, submitClaim } from "@/lib/actions/claim";
 import {
   BKASH_NUMBER,
   CLAIM_CODE_KEY,
   byDuration,
-  fetchActivePlans,
   isClaimCode,
   isValidEmail,
   parseDuration,
   type ClaimPlan,
-  type ClaimResult,
 } from "@/lib/premium-claim";
 import { CopyButton } from "./CopyButton";
 import { Skeleton } from "./Skeleton";
@@ -61,7 +59,7 @@ export function ClaimPremiumForm({
   const loadPlans = useCallback(async () => {
     setPlansState({ status: "loading" });
     try {
-      const plans = (await fetchActivePlans()).sort(byDuration);
+      const plans = (await loadClaimPlans()).sort(byDuration);
       setPlansState({ status: "ready", plans });
       // Preselect whatever the visitor clicked on the pricing cards.
       setPeriod((current) => {
@@ -109,19 +107,18 @@ export function ClaimPremiumForm({
     if (Object.keys(next).length > 0 || !selected) return;
 
     setSubmitting(true);
-    const { data, error } = await supabaseAnon().rpc("claim_premium", {
-      p_email: trimmedEmail,
-      p_trx_id: trx,
-      p_amount: selected.amount,
+    const result = await submitClaim({
+      email: trimmedEmail,
+      trxId: trx,
+      amount: selected.amount,
+      period: selected.period,
     });
     setSubmitting(false);
 
-    if (error) {
+    if (result.code === "TRANSPORT") {
       setSubmission({ kind: "error", text: t("errNetwork") });
       return;
     }
-
-    const result = (data ?? {}) as ClaimResult;
     if (result.code === "SUCCESS") {
       setSubmission({
         kind: "success",

@@ -751,6 +751,8 @@
       "trialBody": "During your trial you can add only one caregiver. You cannot remove or change this person during the trial. Caregiver access stops when your trial ends.",
       "trialConfirm": "Add caregiver",
       "trialBuy": "Get Premium instead",
+      "slotTitle": "One caregiver only",
+      "slotBody": "You can add only one caregiver.",
       "cap": "Premium includes up to 5 prescriptions.",
       "yourPlan": "Your plan"
     },

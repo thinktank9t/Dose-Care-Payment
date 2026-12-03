@@ -11,7 +11,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { Sheet } from "./chrome";
 import { useCare } from "./store";
 
-type GateMode = "sign" | "premium" | "trial";
+type GateMode = "sign" | "premium" | "trial" | "full";
 
 /** Sign-in, Premium checkout, or the trial-caregiver confirm. */
 export function useFeatureGate(next: string) {
@@ -39,12 +39,18 @@ export function useFeatureGate(next: string) {
   }
 
   /**
-   * Free goes to checkout, even when a code is already stored.
-   * Trial always warns first. Premium runs immediately.
+   * A caregiver already on the account opens the one-person limit.
+   * Otherwise free goes to checkout, a trial warns first, and Premium runs.
    */
   function allowInvite(run: () => void) {
     if (!profile.signedIn) {
       setMode("sign");
+      return;
+    }
+    // The slot is already taken. Offering "add a caregiver" here only leads
+    // to the server refusing the second person.
+    if (profile.helpers.length > 0) {
+      setMode("full");
       return;
     }
     const gate = inviteGate(entitlement);
@@ -100,7 +106,7 @@ export function FeatureSheets({
     return (
       <Sheet title={t("premium.lockTitle")} onClose={onClose}>
         <p className="text-ink-2">{t("premium.lockBody")}</p>
-        <Link href="/pay" className="btn btn-primary mt-4 w-full">
+        <Link href="/get-premium" className="btn btn-primary mt-4 w-full">
           {t("premium.getPremium")}
         </Link>
         <button type="button" className="btn btn-secondary mt-2 w-full" onClick={onClose}>
@@ -116,9 +122,16 @@ export function FeatureSheets({
         <button type="button" className="btn btn-primary mt-4 w-full" onClick={onTrialConfirm}>
           {t("premium.trialConfirm")}
         </button>
-        <Link href="/pay" className="btn btn-secondary mt-2 w-full">
+        <Link href="/get-premium" className="btn btn-secondary mt-2 w-full">
           {t("premium.trialBuy")}
         </Link>
+      </Sheet>
+    );
+  }
+  if (mode === "full") {
+    return (
+      <Sheet title={t("premium.slotTitle")} onClose={onClose}>
+        <p className="text-ink-2">{t("premium.slotBody")}</p>
       </Sheet>
     );
   }
@@ -144,7 +157,7 @@ export function PlanChip() {
       : entitlement.state === "trial"
         ? t("premium.chipTrial", { days: formatNumber(daysRemaining(end), locale) })
         : t("premium.chipFree");
-  const href = entitlement.state === "premium" ? "/account" : "/pay";
+  const href = entitlement.state === "premium" ? "/account" : "/get-premium";
 
   return (
     <Link

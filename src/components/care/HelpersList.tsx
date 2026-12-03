@@ -70,9 +70,7 @@ export function HelpersList() {
       {selected ? (
         <Sheet title={t("carePage.helperRemoveTitle", { name: selected.name || t("carePage.helperUnknown") })} onClose={() => setSelected(null)}>
           <p className="text-ink-2">{selected.status === "active" && !canRemoveCaregiver(entitlement) ? t("carePage.helperLocked") : t("carePage.helperRemoveBody")}</p>
-          {selected.status === "active" && !canRemoveCaregiver(entitlement) ? (
-            <button type="button" className="btn btn-secondary mt-4 w-full" onClick={() => setSelected(null)}>{t("premium.notNow")}</button>
-          ) : (
+          {selected.status === "active" && !canRemoveCaregiver(entitlement) ? null : (
             <button type="button" className="btn btn-danger mt-4 w-full" disabled={busy} onClick={() => void remove(selected)}>{t("carePage.helperRemove")}</button>
           )}
         </Sheet>
