@@ -193,7 +193,7 @@ function PlanSummary() {
       : entitlement.state === "trial"
         ? t("premium.chipTrial", { days: formatNumber(daysRemaining(end), locale) })
         : t("premium.chipFree");
-  const href = entitlement.state === "premium" ? "/account" : "/pay";
+  const href = entitlement.state === "premium" ? "/account" : "/get-premium";
 
   return (
     <>

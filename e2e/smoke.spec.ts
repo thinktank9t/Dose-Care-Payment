@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectedEndDate, formatEn, resetBackend, signInAs, signOut } from "./helpers";
+import { resetBackend, signInAs, signOut } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -25,8 +25,8 @@ test("protected pages redirect to sign-in and back after Google sign-in", async 
   await page.goto("/en/pay");
   await expect(page).toHaveURL(/\/en\/sign-in\?next=%2Fpay$/);
   await page.getByTestId("google-sign-in").click();
-  await expect(page).toHaveURL(/\/en\/pay$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Send a payment for review");
+  await expect(page).toHaveURL(/\/en\/get-premium$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get Premium");
 
   await page.goto("/en/account");
   await expect(page.getByTestId("plan-card")).toHaveAttribute("data-plan-status", "free");
@@ -34,62 +34,26 @@ test("protected pages redirect to sign-in and back after Google sign-in", async 
   await expect(page.getByTestId("plan-line")).toHaveCount(0);
 });
 
-test("submit TrxID → admin verify → account shows Premium with the right end date", async ({ page }) => {
-  // 1. User submits a lowercase TrxID for the monthly plan.
+test("a pay link opens Get Premium, and a claim shows on the account page", async ({ page }) => {
   await signInAs(page, "user", "/en/pay?plan=monthly");
-  await expect(page.getByTestId("plan-monthly")).toBeChecked();
-  await page.getByTestId("trx-input").fill("abc123xy9z");
-  await expect(page.getByTestId("trx-input")).toHaveValue("ABC123XY9Z");
-  await page.getByTestId("sender-input").fill("01712345678");
-  await page.getByTestId("submit-trx").click();
-  await expect(page.getByTestId("submit-success")).toContainText("ABC123XY9Z");
+  await expect(page).toHaveURL(/\/en\/get-premium\?plan=monthly$/);
+  await expect(page.getByTestId("claim-plan-monthly")).toBeChecked();
+
+  await page.getByTestId("claim-trx").fill("abc123xy9z");
+  await expect(page.getByTestId("claim-trx")).toHaveValue("ABC123XY9Z");
+  await page.getByTestId("claim-submit").click();
+  await expect(page.getByTestId("claim-success")).toBeVisible();
 
   await page.goto("/en/account");
-  const row = page.getByTestId("payment-row").filter({ hasText: "ABC123XY9Z" });
-  await expect(row).toContainText("Pending");
-  await expect(row).toContainText("Monthly");
-
-  // 2. Duplicate TrxID is refused with a friendly message.
-  await page.goto("/en/pay");
-  await page.getByTestId("trx-input").fill("ABC123XY9Z");
-  await page.getByTestId("submit-trx").click();
-  await expect(page.getByTestId("submit-error")).toContainText("already been submitted");
-
-  // 3. Admin verifies it.
-  await signOut(page);
-  await signInAs(page, "admin", "/en/admin/payments");
-  const adminRow = page.getByTestId("admin-row").filter({ hasText: "ABC123XY9Z" });
-  await expect(adminRow).toContainText("user@example.com");
-  await adminRow.getByTestId("admin-note").fill("Matched statement");
-  const before = new Date();
-  await adminRow.getByTestId("admin-verify").click();
-  await expect(adminRow).toHaveCount(0); // gone from the pending filter
-  await page.goto("/en/admin/payments?status=verified");
-  await expect(page.getByTestId("admin-row").filter({ hasText: "ABC123XY9Z" })).toContainText("admin@example.com");
-
-  // 4. The user sees Premium, monthly, renewing one month from now.
-  await signOut(page);
-  await signInAs(page, "user", "/en/account");
   await expect(page.getByTestId("plan-card")).toHaveAttribute("data-plan-status", "active");
   await expect(page.getByTestId("plan-title")).toHaveText("Premium");
-  await expect(page.getByTestId("plan-line")).toHaveText(`Monthly · Renews ${formatEn(expectedEndDate("monthly", before))}`);
-  const verified = page.getByTestId("payment-row").filter({ hasText: "ABC123XY9Z" });
-  await expect(verified).toContainText("Verified");
-  await expect(verified).toContainText("Matched statement");
+  const row = page.getByTestId("payment-row").filter({ hasText: "ABC123XY9Z" });
+  await expect(row).toContainText("Verified");
 
-  // 5. Paying again stacks on the current end date.
-  await page.goto("/en/pay?plan=yearly");
-  await expect(page.getByText("adds a new period on top")).toBeVisible();
-  await page.getByTestId("trx-input").fill("YEARLY0001");
-  await page.getByTestId("submit-trx").click();
-  await expect(page.getByTestId("submit-success")).toBeVisible();
-  await signOut(page);
-  await signInAs(page, "admin", "/en/admin/payments");
-  await page.getByTestId("admin-row").filter({ hasText: "YEARLY0001" }).getByTestId("admin-verify").click();
-  await signOut(page);
-  await signInAs(page, "user", "/en/account");
-  const stacked = expectedEndDate("yearly", expectedEndDate("monthly", before));
-  await expect(page.getByTestId("plan-line")).toHaveText(`Yearly · Renews ${formatEn(stacked)}`);
+  await page.goto("/en/get-premium?plan=monthly");
+  await page.getByTestId("claim-trx").fill("ABC123XY9Z");
+  await page.getByTestId("claim-submit").click();
+  await expect(page.getByTestId("claim-error")).toBeVisible();
 });
 
 test("non-admin cannot open the admin dashboard", async ({ page }) => {
@@ -127,19 +91,14 @@ test("404 is localised", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("পাতাটি পাওয়া যায়নি");
 });
 
-test("Get Premium links to the status check, which validates the email client-side", async ({ page }) => {
+test("Get Premium links a signed-in person to billing, and status check requires sign-in", async ({ page }) => {
   await signInAs(page, "user", "/en/get-premium");
   await page.getByTestId("link-check-status").click();
-  await expect(page).toHaveURL(/\/en\/check-status$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your Premium");
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(page.getByTestId("plan-card")).toBeVisible();
 
-  // Supabase is not served to this suite, so only the client-side guards run:
-  // a bad email must never reach the network.
-  await page.getByTestId("status-submit").click();
-  await expect(page.getByTestId("status-field-error")).toHaveText("Please enter your email.");
-
-  await page.getByTestId("status-email").fill("not-an-email");
-  await page.getByTestId("status-submit").click();
-  await expect(page.getByTestId("status-field-error")).toHaveText("Please enter a valid email address.");
-  await expect(page.getByTestId("status-result")).toHaveCount(0);
+  // The email lookup is not a public page. A signed-out visit goes to sign-in.
+  await signOut(page);
+  await page.goto("/en/check-status");
+  await expect(page).toHaveURL(/\/en\/sign-in\?next=%2Fcheck-status$/);
 });

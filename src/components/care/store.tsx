@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   archiveMedicine,
   pullCare,
@@ -130,8 +130,10 @@ type MarkArgs = {
   personId?: string;
 };
 
-type CareApi = {
+  type CareApi = {
   ready: boolean;
+  /** False until we know whether this signed-in account already finished setup. */
+  setupKnown: boolean;
   profile: Profile;
   session: SessionInfo | null;
   setPhase: (phase: SetupPhase, slide?: number) => void;
@@ -173,15 +175,26 @@ export function CareProvider({
 }) {
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [ready, setReady] = useState(false);
+  // False while a signed-in account with no local setup is still being read.
+  // Today and the welcome slides both wait, so a returning person never sees
+  // onboarding flash before the server profile arrives.
+  const [setupKnown, setSetupKnown] = useState(false);
+  const sessionOnLoad = useRef(session);
 
   useEffect(() => {
+    let cachedOnboarded = false;
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setProfile(hydrate(JSON.parse(raw)));
+      if (raw) {
+        const next = hydrate(JSON.parse(raw));
+        cachedOnboarded = next.onboarded;
+        setProfile(next);
+      }
     } catch {
       setProfile(emptyProfile());
     }
     setReady(true);
+    if (cachedOnboarded || !sessionOnLoad.current) setSetupKnown(true);
   }, []);
 
   useEffect(() => {
@@ -193,6 +206,7 @@ export function CareProvider({
     if (!ready) return;
     if (!session) {
       setProfile((current) => (current.signedIn ? { ...current, signedIn: false } : current));
+      setSetupKnown(true);
       return;
     }
     let cancel = false;
@@ -218,6 +232,9 @@ export function CareProvider({
       })
       .catch((error) => {
         console.error(error);
+      })
+      .finally(() => {
+        if (!cancel) setSetupKnown(true);
       });
     return () => {
       cancel = true;
@@ -241,6 +258,7 @@ export function CareProvider({
 
     return {
       ready,
+      setupKnown,
       profile,
       session,
       setPhase: (phase, slide) => update((current) => ({ ...current, phase, slide: slide ?? current.slide })),
@@ -440,7 +458,7 @@ export function CareProvider({
         })),
       entitlement,
     };
-  }, [entitlement, profile, ready, session, update]);
+  }, [entitlement, profile, ready, session, setupKnown, update]);
 
   return <CareContext.Provider value={api}>{children}</CareContext.Provider>;
 }

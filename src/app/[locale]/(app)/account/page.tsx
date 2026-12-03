@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { getCurrentUser } from "@/lib/auth/session";
+import { billingForUser } from "@/lib/billing";
 import { getRepo } from "@/lib/data/repo";
 import { planStatus } from "@/lib/plan-status";
 import { deriveEntitlement } from "@/lib/entitlement";
@@ -36,7 +37,7 @@ export default async function AccountPage({
   const t = await getTranslations("account");
   const tp = await getTranslations("plans");
   const repo = await getRepo();
-  const payments = await repo.listPaymentsForUser(user.id);
+  const payments = await billingForUser(user);
   const trialEndsAt = await repo.getTrialEndsAt(user.id);
   const entitlement = deriveEntitlement(
     {
@@ -99,7 +100,7 @@ export default async function AccountPage({
                 </p>
               ) : null}
             </div>
-            <Link href="/pay" className="btn btn-primary btn-sm">
+            <Link href="/get-premium" className="btn btn-primary btn-sm">
               <Sparkle size={14} />
               {cta}
             </Link>
@@ -120,20 +121,21 @@ export default async function AccountPage({
           ) : (
             <ul className="mt-4 space-y-3" data-testid="payments-list">
               {payments.map((p) => (
-                <li key={p.id} className="card p-5" data-testid="payment-row" data-trx={p.trx_id}>
+                <li key={p.id} className="card p-5" data-testid="payment-row" data-trx={p.trxId}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="font-mono text-[16px] tracking-[0.1em] text-ink">{p.trx_id}</p>
-                      <p className="mt-1 text-small text-ink-2">
-                        {tp(p.plan_period)} · {formatBdt(p.amount_bdt, locale)}
-                      </p>
+                      <p className="font-mono text-[16px] tracking-[0.1em] text-ink">{p.trxId}</p>
+                      {p.amount !== null ? (
+                        <p className="mt-1 text-small text-ink-2">{formatBdt(p.amount, locale)}</p>
+                      ) : null}
                     </div>
                     <StatusPill status={p.status} />
                   </div>
-                  <p className="mt-3 text-small text-ink-2">
-                    {t("submitted", { date: formatDateTime(p.created_at, locale) })}
-                    {p.verified_at ? ` · ${t("reviewed", { date: formatDateTime(p.verified_at, locale) })}` : ""}
-                  </p>
+                  {p.at ? (
+                    <p className="mt-3 text-small text-ink-2">
+                      {t("submitted", { date: formatDateTime(p.at, locale) })}
+                    </p>
+                  ) : null}
                   {p.note ? (
                     <p className="mt-3 rounded-2xl bg-bg-alt/70 px-4 py-3 text-small text-ink-2">
                       <span className="label-micro block">{t("adminNote")}</span>

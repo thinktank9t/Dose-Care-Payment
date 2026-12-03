@@ -12,10 +12,11 @@ const FAKE_SESSION_COOKIE = "dc_fake_session";
 
 /**
  * Pages that need Google sign-in (or the e2e fake session): the app and the
- * account/payment pages. Everything else is public: the landing page, sign-in,
- * legal pages, and unknown paths, which must reach the 404 page instead of
- * bouncing to sign-in. Add any new signed-in route here; pages that read
- * private data also check the session on the server.
+ * account/payment pages, and the premium status check. Everything else is
+ * public: the Dose Care landing page, sign-in, legal pages, and unknown
+ * paths, which must reach the 404 page instead of bouncing to sign-in.
+ * Add any new signed-in route here; pages that read private data also check
+ * the session on the server.
  * `/auth/*` skips locale routing. The matcher still includes it so a
  * vercel.app address can redirect before the OAuth return is handled.
  */

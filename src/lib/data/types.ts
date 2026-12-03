@@ -56,6 +56,16 @@ export type CreatePaymentResult =
 
 export type AdminFilter = PaymentStatus | "all";
 
+/** A row of `pending_claims` the account page can list. */
+export type ClaimRow = {
+  id: string;
+  trx_id: string;
+  amount: number | null;
+  status: string;
+  note: string | null;
+  created_at: string;
+};
+
 /**
  * Everything the site needs from the database. There are two
  * implementations: Supabase (production) and an in-memory fake used by the
@@ -67,6 +77,8 @@ export interface Repo {
   /** `user_entitlements.trial_ends_at`, or null when the row is missing. */
   getTrialEndsAt(userId: string): Promise<string | null>;
   listPaymentsForUser(userId: string): Promise<PaymentRow[]>;
+  /** Open and settled claims for this person. Empty when the table is absent. */
+  listClaimsForUser(userId: string): Promise<ClaimRow[]>;
   countPending(userId: string): Promise<number>;
   createPayment(input: NewPayment): Promise<CreatePaymentResult>;
   isAdmin(email: string): Promise<boolean>;

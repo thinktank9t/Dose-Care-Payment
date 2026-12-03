@@ -104,6 +104,99 @@ export function premiumView(
   return { kind: "none" };
 }
 
+/** One claim the account page can show. Status is the three words the pill knows. */
+export type BillingEntry = {
+  id: string;
+  trxId: string;
+  amount: number | null;
+  status: "pending" | "verified" | "rejected";
+  at: string | null;
+  note: string | null;
+};
+
+function textField(row: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function numberField(row: Record<string, unknown>, keys: string[]): number | null {
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) {
+      return Number(value);
+    }
+  }
+  return null;
+}
+
+function claimStatus(
+  value: unknown,
+  fallback: BillingEntry["status"],
+): BillingEntry["status"] {
+  const text = typeof value === "string" ? value.toLowerCase() : "";
+  if (["verified", "approved", "success", "active", "completed"].includes(text)) {
+    return "verified";
+  }
+  if (["rejected", "declined", "failed", "cancelled", "canceled"].includes(text)) {
+    return "rejected";
+  }
+  if (["pending", "requested", "open", "submitted", "processing"].includes(text)) {
+    return "pending";
+  }
+  return fallback;
+}
+
+function entryFromRow(
+  row: Record<string, unknown>,
+  fallback: BillingEntry["status"],
+): BillingEntry | null {
+  const trxId = textField(row, ["trx_id", "trxId", "transaction_id"]);
+  if (!trxId) return null;
+  return {
+    id: textField(row, ["id"]) ?? trxId,
+    trxId,
+    amount: numberField(row, ["amount", "amount_bdt"]),
+    status: claimStatus(row.status ?? row.state ?? row.code, fallback),
+    at: textField(row, ["created_at", "paid_at", "resolved_at"]),
+    note: textField(row, ["reason", "note"]),
+  };
+}
+
+/**
+ * Claims carried on `recent_requests`. An empty list, or items with no
+ * transaction id, means the payload is only the pending flag.
+ */
+export function entriesFromRequests(result: PremiumStatusResult): BillingEntry[] {
+  if (!Array.isArray(result.recent_requests)) return [];
+  const fallback: BillingEntry["status"] =
+    result.has_pending && !result.is_premium ? "pending" : "verified";
+  const entries: BillingEntry[] = [];
+  for (const item of result.recent_requests) {
+    if (!item || typeof item !== "object") continue;
+    const entry = entryFromRow(item as Record<string, unknown>, fallback);
+    if (entry) entries.push(entry);
+  }
+  return entries;
+}
+
+/** The single last payment, when the status call did not include a claim list. */
+export function entryFromLastPayment(result: PremiumStatusResult): BillingEntry | null {
+  const last = result.last_payment;
+  if (!last?.trx_id) return null;
+  return {
+    id: last.trx_id,
+    trxId: last.trx_id,
+    amount: last.amount,
+    status: result.has_pending && !result.is_premium ? "pending" : "verified",
+    at: last.paid_at,
+    note: null,
+  };
+}
+
 /**
  * Look a user up by the email they typed. Anonymous on purpose — the visitor
  * has no Supabase session here, exactly as on the claim form.
