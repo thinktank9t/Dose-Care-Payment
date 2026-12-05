@@ -56,6 +56,13 @@ export type CarePerson = {
   medicines: Medicine[];
 };
 
+/** Someone helping the signed-in person. Paused access is derived from the plan. */
+export type Helper = {
+  id: string;
+  name: string;
+  status: "active" | "requested";
+};
+
 export type Prescription = {
   id: string;
   name: string;
@@ -79,6 +86,7 @@ export type Profile = {
   medicines: Medicine[];
   logs: DoseLog[];
   people: CarePerson[];
+  helpers: Helper[];
   personLogs: Record<string, DoseLog[]>;
   prescriptions: Prescription[];
 };

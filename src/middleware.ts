@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { isFakeBackend } from "@/lib/env";
+import { previewVercelRedirectUrl } from "@/lib/preview-host";
 
 const intlMiddleware = createIntlMiddleware(routing);
 
@@ -11,11 +12,13 @@ const FAKE_SESSION_COOKIE = "dc_fake_session";
 
 /**
  * Pages that need Google sign-in (or the e2e fake session): the app and the
- * account/payment pages. Everything else is public: the landing page, sign-in,
- * legal pages, and unknown paths, which must reach the 404 page instead of
- * bouncing to sign-in. Add any new signed-in route here; pages that read
- * private data also check the session on the server.
- * `/auth/*` is already outside the matcher.
+ * account/payment pages, and the premium status check. Everything else is
+ * public: the Dose Care landing page, sign-in, legal pages, and unknown
+ * paths, which must reach the 404 page instead of bouncing to sign-in.
+ * Add any new signed-in route here; pages that read private data also check
+ * the session on the server.
+ * `/auth/*` skips locale routing. The matcher still includes it so a
+ * vercel.app address can redirect before the OAuth return is handled.
  */
 const PROTECTED_PATH =
   /^\/(en|bn)(?:\/?$|\/(?:medicines|care|history|prescriptions|profile|reminder|account|pay|get-premium|check-status|admin)(?:\/|$))/;
@@ -48,14 +51,25 @@ function signedOutRedirect(request: NextRequest, locale: string) {
 }
 
 /**
- * Three jobs per request:
- * 1. next-intl: locale prefix. Unprefixed URLs go to Bangla.
- * 2. Supabase: refresh the auth session cookie.
- * 3. Gate the app and payment pages (see PROTECTED_PATH).
+ * Four jobs per request:
+ * 1. Preview *.vercel.app hosts redirect to https://dev.dose-care.com.
+ * 2. next-intl: locale prefix. Unprefixed URLs go to Bangla.
+ * 3. Supabase: refresh the auth session cookie.
+ * 4. Gate the app and payment pages (see PROTECTED_PATH).
  */
 export async function middleware(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const previewRedirect = previewVercelRedirectUrl(
+    process.env.VERCEL_ENV,
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
+    `${pathname}${search}`,
+  );
+  if (previewRedirect) return NextResponse.redirect(previewRedirect, 308);
+  // /auth stays out of locale routing. It is in the matcher only so a
+  // vercel.app OAuth return is redirected above.
+  if (pathname.startsWith("/auth")) return NextResponse.next();
+
   const response = intlMiddleware(request);
-  const { pathname } = request.nextUrl;
   const isPublic = !PROTECTED_PATH.test(pathname);
 
   if (isFakeBackend()) {
@@ -104,5 +118,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Skip API/auth routes, Next internals and static files.
-  matcher: ["/((?!api|auth|_next|_vercel|.*\\..*).*)"],
+  matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],
 };

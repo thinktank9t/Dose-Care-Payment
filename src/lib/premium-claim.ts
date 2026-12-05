@@ -35,6 +35,11 @@ export type ClaimResult = {
   message?: string;
   plan_period?: string;
   premium_until?: string;
+  /**
+   * Set by the server action, not the database: the payment has not arrived
+   * yet, but the request is waiting in the person's billing list.
+   */
+  saved?: boolean;
 };
 
 /** Message key under the `getPremium` namespace for each documented code. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -209,12 +209,28 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const titleId = useId();
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const root = document.documentElement;
+    const open = Number(root.dataset.sheets ?? "0") + 1;
+    root.dataset.sheets = String(open);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      const left = Number(root.dataset.sheets ?? "1") - 1;
+      if (left <= 0) {
+        delete root.dataset.sheets;
+        document.body.style.overflow = previous;
+      } else {
+        root.dataset.sheets = String(left);
+      }
+    };
   }, [onClose]);
 
   const t = useTranslations("care");
@@ -224,22 +240,28 @@ export function Sheet({
   // `document` always exists here.
   return createPortal(
     // Phones: a bottom sheet resting on the tab bar (--tabbar-h, 0 when there
-    // is none). md and up: the centered dialog.
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(15,28,36,0.46)] md:items-center md:p-4" onClick={onClose}>
+    // is none). md and up: the centered dialog. One component covers every
+    // popup: dose actions, invites, premium, language, delete confirms.
+    <div className="sheet-scrim fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] md:items-center md:p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={title}
-        className="mb-[var(--tabbar-h,0px)] max-h-[calc(100svh-var(--tabbar-h,0px)-3rem)] w-full overflow-y-auto rounded-t-3xl bg-surface px-[var(--gutter)] pb-6 pt-4 shadow-[0_-8px_32px_rgba(15,28,36,0.16)] md:mb-0 md:max-h-[min(86svh,720px)] md:max-w-md md:rounded-3xl md:p-6 md:shadow-[0_16px_40px_rgba(15,28,36,0.16)]"
+        aria-labelledby={title ? titleId : undefined}
+        className="sheet-panel mb-[var(--tabbar-h,0px)] flex max-h-[calc(100svh-var(--tabbar-h,0px)-1.5rem)] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--sheet-line)] bg-[var(--sheet)] shadow-[var(--sheet-shadow)] md:mb-0 md:max-h-[min(86svh,720px)] md:max-w-md md:rounded-3xl md:shadow-[var(--sheet-shadow-md)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-3">
-          {title ? <h2 className="min-w-0 text-[22px]">{title}</h2> : <span />}
-          <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg-alt text-ink" onClick={onClose} aria-label={t("common.close")}>
+        <div className="flex justify-center pt-2 md:hidden" aria-hidden>
+          <span className="h-1 w-10 rounded-full bg-ink-3/50" />
+        </div>
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--sheet-line)] bg-bg-alt px-[var(--gutter)] py-3 md:px-6">
+          {title ? <h2 id={titleId} className="min-w-0 text-[22px] leading-tight">{title}</h2> : <span />}
+          <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--sheet)] text-ink" onClick={onClose} aria-label={t("common.close")}>
             <Icon name="close" size={18} />
           </button>
         </div>
-        {children}
+        <div className="overflow-y-auto px-[var(--gutter)] py-5 md:px-6 md:pb-6 [&_p]:leading-relaxed">
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

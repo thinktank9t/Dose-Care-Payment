@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import type {
   AdminFilter,
   AdminPaymentRow,
+  ClaimRow,
   CreatePaymentResult,
   NewPayment,
   NewUser,
@@ -63,6 +64,17 @@ export class SupabaseRepo implements Repo {
     return data as UserRow;
   }
 
+  async getTrialEndsAt(userId: string): Promise<string | null> {
+    const { data, error } = await this.db
+      .from("user_entitlements")
+      .select("trial_ends_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const value = (data as { trial_ends_at?: unknown }).trial_ends_at;
+    return typeof value === "string" ? value : null;
+  }
+
   async listPaymentsForUser(userId: string): Promise<PaymentRow[]> {
     const { data, error } = await this.db
       .from("payments")
@@ -71,6 +83,30 @@ export class SupabaseRepo implements Repo {
       .order("created_at", { ascending: false });
     if (error) throw new Error(`payments lookup failed: ${error.message}`);
     return (data ?? []).map((r) => normalizePayment(r as Record<string, unknown>));
+  }
+
+  async listClaimsForUser(userId: string): Promise<ClaimRow[]> {
+    const { data, error } = await this.db
+      .from("pending_claims")
+      .select("id,trx_id,amount,status,reason,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) {
+      if (error.code === "PGRST205" || error.code === "42P01") return [];
+      throw new Error(`claims lookup failed: ${error.message}`);
+    }
+    return (data ?? []).map((row) => {
+      const record = row as Record<string, unknown>;
+      const amount = record.amount;
+      return {
+        id: String(record.id),
+        trx_id: String(record.trx_id),
+        amount: amount === null || amount === undefined ? null : Number(amount),
+        status: typeof record.status === "string" ? record.status : "pending",
+        note: typeof record.reason === "string" ? record.reason : null,
+        created_at: String(record.created_at),
+      };
+    });
   }
 
   async countPending(userId: string): Promise<number> {

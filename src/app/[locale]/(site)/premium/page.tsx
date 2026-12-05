@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getSession } from "@/lib/auth/session";
 import { AppDownload } from "@/components/AppDownload";
 import { CareAnimation } from "@/components/CareAnimation";
 import { CheckStatusCard } from "@/components/CheckStatusCard";
@@ -24,6 +25,12 @@ export default async function LandingPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("landing");
+  let signedIn = false;
+  try {
+    signedIn = Boolean(await getSession());
+  } catch {
+    signedIn = false;
+  }
 
   const steps = [1, 2, 3] as const;
   const faqs = [1, 2, 3] as const;
@@ -53,11 +60,11 @@ export default async function LandingPage({
           <p className="mt-2 text-small text-ink-2">
             {t("alreadyPaid")}{" "}
             <Link
-              href="/check-status"
+              href={signedIn ? "/account" : "/check-status"}
               className="font-medium text-accent-ink underline"
               data-testid="hero-check-status"
             >
-              {t("checkStatusCta")}
+              {signedIn ? t("ctaAccount") : t("checkStatusCta")}
             </Link>
           </p>
         </div>
