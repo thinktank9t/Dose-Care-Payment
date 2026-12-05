@@ -189,9 +189,19 @@ html {
   animation: sheet-panel-in 180ms ease-out;
 }
 
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.toast-panel {
+  animation: toast-in 200ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet-scrim,
-  .sheet-panel {
+  .sheet-panel,
+  .toast-panel {
     animation: none;
   }
 }

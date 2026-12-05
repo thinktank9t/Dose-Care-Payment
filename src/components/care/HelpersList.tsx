@@ -14,6 +14,7 @@ export function HelpersList() {
   const [selected, setSelected] = useState<Helper | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deciding, setDeciding] = useState<string | null>(null);
   const paused = entitlement.state === "free";
 
   async function remove(helper: Helper) {
@@ -29,6 +30,14 @@ export function HelpersList() {
     if (result === "locked") setNotice(t("carePage.helperLocked"));
     else if (result === "failed") setNotice(t("carePage.helperRemoveFailed"));
     else setNotice("");
+  }
+
+  async function decide(helper: Helper, approve: boolean) {
+    setNotice("");
+    setDeciding(helper.id);
+    const result = await decideHelper(helper.id, approve);
+    setDeciding(null);
+    if (result === "failed") setNotice(t("carePage.helperDecideFailed"));
   }
 
   if (profile.helpers.length === 0) {
@@ -49,16 +58,24 @@ export function HelpersList() {
                 ? t("carePage.helperPaused")
                 : t("carePage.helperHelping");
           return (
-            <li key={helper.id} className="card flex items-center gap-3 p-4">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft font-heading text-accent-ink">{name.slice(0, 1)}</span>
+            <li key={helper.id} className="card flex flex-wrap items-center gap-3 p-4" data-testid="helper-row" data-status={helper.status}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft font-heading text-accent-ink">{name.slice(0, 1)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{name}</span>
                 <span className="block text-small text-ink-2">{detail}</span>
               </span>
               {helper.status === "requested" ? (
-                <span className="flex gap-2">
-                  <button type="button" className="text-small font-medium text-accent-ink" onClick={() => void decideHelper(helper.id, true)}>{t("carePage.helperApprove")}</button>
-                  <button type="button" className="text-small font-medium text-warn" onClick={() => void decideHelper(helper.id, false)}>{t("carePage.helperDecline")}</button>
+                // Two real buttons, side by side. On a phone they drop to
+                // their own full-width row so neither one is a small target.
+                <span className="flex w-full gap-2 sm:w-auto">
+                  <button type="button" className="btn btn-primary btn-sm flex-1 sm:flex-none" disabled={deciding === helper.id} onClick={() => void decide(helper, true)} data-testid="helper-approve">
+                    <Icon name="check" size={16} />
+                    {t("carePage.helperApprove")}
+                  </button>
+                  <button type="button" className="btn btn-danger btn-sm flex-1 sm:flex-none" disabled={deciding === helper.id} onClick={() => void decide(helper, false)} data-testid="helper-decline">
+                    <Icon name="close" size={16} />
+                    {t("carePage.helperDecline")}
+                  </button>
                 </span>
               ) : (
                 <button type="button" className="text-small font-medium text-warn" onClick={() => { setNotice(""); setSelected(helper); }}>{t("carePage.helperRemove")}</button>

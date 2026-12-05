@@ -42,9 +42,10 @@ test("a pay link opens Get Premium, and a claim shows on the account page", asyn
   await page.getByTestId("claim-trx").fill("abc123xy9z");
   await expect(page.getByTestId("claim-trx")).toHaveValue("ABC123XY9Z");
   await page.getByTestId("claim-submit").click();
-  await expect(page.getByTestId("claim-success")).toBeVisible();
-
-  await page.goto("/en/account");
+  // The result is a toast, and the form sends the person on to billing.
+  await expect(page.getByTestId("claim-success-toast")).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(page.getByTestId("claim-success-toast")).toBeVisible();
   await expect(page.getByTestId("plan-card")).toHaveAttribute("data-plan-status", "active");
   await expect(page.getByTestId("plan-title")).toHaveText("Premium");
   const row = page.getByTestId("payment-row").filter({ hasText: "ABC123XY9Z" });
@@ -53,7 +54,9 @@ test("a pay link opens Get Premium, and a claim shows on the account page", asyn
   await page.goto("/en/get-premium?plan=monthly");
   await page.getByTestId("claim-trx").fill("ABC123XY9Z");
   await page.getByTestId("claim-submit").click();
+  // A refused claim is a toast too, and the form stays put to be corrected.
   await expect(page.getByTestId("claim-error")).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/get-premium\?plan=monthly$/);
 });
 
 test("non-admin cannot open the admin dashboard", async ({ page }) => {

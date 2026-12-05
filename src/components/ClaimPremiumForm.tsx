@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { formatBdt, formatDate, formatNumber } from "@/lib/format";
 import { normalizeTrxId } from "@/lib/trx";
@@ -19,15 +20,15 @@ import { CopyButton } from "./CopyButton";
 import { Skeleton } from "./Skeleton";
 import { Sparkle } from "./Sparkle";
 import { Spinner } from "./Spinner";
+import { useToast } from "./Toast";
 
 type PlansState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; plans: ClaimPlan[] };
 
-type Submission =
-  | { kind: "success"; period: string; until: string | null }
-  | { kind: "error"; text: string };
+/** A finished claim shown on the card. Every other outcome is a toast. */
+type Submission = { kind: "success"; period: string; until: string | null };
 
 type FieldErrors = { plan?: string; email?: string; trx?: string };
 
@@ -55,6 +56,9 @@ export function ClaimPremiumForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submission, setSubmission] = useState<Submission | null>(null);
+  const toast = useToast();
+  const router = useRouter();
+  const signedIn = prefilledEmail !== "";
 
   const loadPlans = useCallback(async () => {
     setPlansState({ status: "loading" });
@@ -116,23 +120,42 @@ export function ClaimPremiumForm({
     setSubmitting(false);
 
     if (result.code === "TRANSPORT") {
-      setSubmission({ kind: "error", text: t("errNetwork") });
+      toast.show({ tone: "error", text: t("errNetwork"), testId: "claim-error" });
       return;
     }
     if (result.code === "SUCCESS") {
-      setSubmission({
-        kind: "success",
-        period: result.plan_period ?? selected.period,
-        until: result.premium_until ?? null,
-      });
+      const donePeriod = result.plan_period ?? selected.period;
+      const until = result.premium_until ?? null;
       // Clear the TrxID: the claim is spent and must not be sent twice.
       setEmail(prefilledEmail);
       setTrxId("");
+      toast.show({
+        tone: "success",
+        testId: "claim-success-toast",
+        text: until
+          ? t.rich("successBody", { plan: planName(donePeriod), date: formatDate(until, locale), b })
+          : t.rich("successBodyNoDate", { plan: planName(donePeriod), b }),
+      });
+      // Signed in: billing shows the new plan and this payment. Otherwise
+      // there is no billing page to open, so the result stays on this card.
+      if (signedIn) router.push("/account");
+      else setSubmission({ kind: "success", period: donePeriod, until });
+      return;
+    }
+    if (result.saved) {
+      // Not arrived yet, but the request is kept and listed under billing.
+      setTrxId("");
+      toast.show({ tone: "info", text: t("claimSaved"), testId: "claim-saved" });
+      router.push("/account");
       return;
     }
 
     const mapped = isClaimCode(result.code) ? t(CLAIM_CODE_KEY[result.code]) : null;
-    setSubmission({ kind: "error", text: mapped ?? result.message ?? t("errUnknown") });
+    toast.show({
+      tone: "error",
+      text: mapped ?? result.message ?? t("errUnknown"),
+      testId: "claim-error",
+    });
   }
 
   const amountBdt = selected ? formatBdt(selected.amount, locale) : "—";
@@ -259,7 +282,7 @@ export function ClaimPremiumForm({
       <section className="card p-6">
         <Step n={3} title={t("step3")} locale={locale} />
 
-        {submission?.kind === "success" ? (
+        {submission ? (
           <div className="mt-4" data-testid="claim-success" aria-live="polite">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
               <Sparkle size={18} />
@@ -362,16 +385,6 @@ export function ClaimPremiumForm({
                 </p>
               )}
             </div>
-
-            {submission?.kind === "error" ? (
-              <p
-                role="alert"
-                className="rounded-2xl bg-danger-soft px-4 py-3 text-small text-danger"
-                data-testid="claim-error"
-              >
-                {submission.text}
-              </p>
-            ) : null}
 
             {/* Same rule as the medicine form: on a phone the button sticks
                 directly above the tab bar while this step is on screen, on a
