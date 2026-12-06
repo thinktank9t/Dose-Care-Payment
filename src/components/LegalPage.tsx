@@ -1,30 +1,80 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/routing";
 import { supportEmail } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 
 type Kind = "privacy" | "terms" | "refund";
 
-/** TODO: replace the draft bodies in messages/*.json with the final policy text. */
-export async function LegalPage({ kind }: { kind: Kind }) {
+const PUBLISHED = "2026-12-05";
+
+const PRIVACY_SECTIONS = [
+  "who",
+  "youGive",
+  "onYourPhone",
+  "automatic",
+  "payments",
+  "why",
+  "sharing",
+  "retention",
+  "delete",
+  "children",
+  "changes",
+  "contact",
+] as const;
+
+function sectionKey(kind: Kind, id: string, part: "Title" | "Body") {
+  return `${kind}${id.charAt(0).toUpperCase()}${id.slice(1)}${part}`;
+}
+
+/**
+ * Terms and refund stay one paragraph. Privacy is a list of titled sections.
+ * `embedded` is the copy shown inside the phone app: same text, no page title,
+ * because the app sheet already has one.
+ */
+export async function LegalPage({
+  kind,
+  embedded = false,
+}: {
+  kind: Kind;
+  embedded?: boolean;
+}) {
   const t = await getTranslations("legal");
   const locale = (await getLocale()) as Locale;
   const email = supportEmail();
+  const rich = {
+    email,
+    a: (chunks: ReactNode) => (
+      <a href={`mailto:${email}`} className="text-accent-ink underline">
+        {chunks}
+      </a>
+    ),
+  };
+  const sections = kind === "privacy" ? PRIVACY_SECTIONS : [];
+
   return (
-    <article className="container-page prose-legal max-w-3xl py-12">
-      <h1>{t(`${kind}Title`)}</h1>
+    <article
+      className={
+        embedded
+          ? "prose-legal px-4 py-2"
+          : "container-page prose-legal max-w-3xl py-12"
+      }
+    >
+      {embedded ? null : <h1>{t(`${kind}Title`)}</h1>}
       <p className="text-body-lg">{t(`${kind}Intro`)}</p>
-      <p>
-        {t.rich(`${kind}Body`, {
-          email,
-              a: (chunks) => (
-                <a href={`mailto:${email}`} className="text-accent-ink underline">
-                  {chunks}
-                </a>
-              ),
-        })}
+      {sections.length > 0 ? (
+        sections.map((id) => (
+          <section key={id} id={id === "delete" ? "delete-account" : undefined}>
+            <h2>{t(sectionKey(kind, id, "Title"))}</h2>
+            <p>{t.rich(sectionKey(kind, id, "Body"), rich)}</p>
+          </section>
+        ))
+      ) : (
+        <p>{t.rich(`${kind}Body`, rich)}</p>
+      )}
+      <p className="text-small text-ink-3">
+        {t("lastUpdated", { date: formatDate(PUBLISHED, locale) })}
       </p>
-      <p className="text-small text-ink-3">{t("lastUpdated", { date: formatDate(new Date("2026-09-13"), locale) })}</p>
     </article>
   );
 }
