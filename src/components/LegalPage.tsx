@@ -9,7 +9,7 @@ type Kind = "privacy" | "terms" | "refund";
 const PUBLISHED: Record<Kind, string> = {
   privacy: "2026-12-05",
   terms: "2026-12-06",
-  refund: "2026-12-05",
+  refund: "2026-12-06",
 };
 
 const PRIVACY_SECTIONS = [

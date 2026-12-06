@@ -357,7 +357,7 @@
     "termsPremiumTitle": "Premium",
     "termsPremiumBody": "Some features are free. Premium is an extra period of features, paid on the Dose Care website by bKash and checked by hand. When a payment matches, the time is added to the current end date. The price is the one shown on the website at the time you pay. Prices can change. The phone app does not take payment.",
     "termsRefundsTitle": "Refunds",
-    "termsRefundsBody": "A payment we cannot match to a bKash transaction is not taken. A verified Premium period is not refunded, except where the law requires it. For help, email <a>{email}</a> within 7 days of the payment.",
+    "termsRefundsBody": "To ask for a refund, email <a>{email}</a> within 7 days of the payment and explain what went wrong. For example, we could not match the payment, Premium did not turn on, the time was added to the wrong account, or the same payment was counted twice. We read the explanation and reply. After 7 days we refund only where the law requires it.",
     "termsEndTitle": "Stopping",
     "termsEndBody": "You can stop using Dose Care at any time. To delete the account, email <a>{email}</a> from the Google address on the account, with the subject \"Delete my Dose Care account\". We then delete the account data we hold. Prescription files on the phone are removed when you sign out or uninstall. There is no delete button in the app yet. We may suspend an account that breaks these terms, and we may stop the service.",
     "termsChangesTitle": "Changes",
@@ -367,8 +367,8 @@
     "termsContactTitle": "Contact",
     "termsContactBody": "Write to <a>{email}</a> about these terms.",
     "refundTitle": "Refund policy",
-    "refundIntro": "How refunds work for bKash payments.",
-    "refundBody": "TODO: policy text. Draft: Payments that cannot be matched to a bKash transaction are rejected and not charged. Verified subscriptions are non-refundable except where required by law. Contact <a>{email}</a> within 7 days of payment for help.",
+    "refundIntro": "Ask within 7 days and tell us what went wrong.",
+    "refundBody": "Email <a>{email}</a> within 7 days of the bKash payment. Include the transaction id and a short explanation of the problem. Examples are a payment we could not match, Premium that did not turn on, time added to the wrong account, or the same payment counted twice. We read what you send and reply. If we refund, the money goes back by bKash and the Premium time from that payment is removed. After 7 days we refund only where the law requires it.",
     "lastUpdated": "Last updated {date}"
   },
   "app": {
