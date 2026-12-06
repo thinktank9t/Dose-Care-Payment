@@ -6,7 +6,11 @@ import { formatDate } from "@/lib/format";
 
 type Kind = "privacy" | "terms" | "refund";
 
-const PUBLISHED = "2026-12-05";
+const PUBLISHED: Record<Kind, string> = {
+  privacy: "2026-12-05",
+  terms: "2026-12-06",
+  refund: "2026-12-06",
+};
 
 const PRIVACY_SECTIONS = [
   "who",
@@ -23,12 +27,25 @@ const PRIVACY_SECTIONS = [
   "contact",
 ] as const;
 
+const TERMS_SECTIONS = [
+  "who",
+  "service",
+  "account",
+  "caregivers",
+  "premium",
+  "refunds",
+  "end",
+  "changes",
+  "law",
+  "contact",
+] as const;
+
 function sectionKey(kind: Kind, id: string, part: "Title" | "Body") {
   return `${kind}${id.charAt(0).toUpperCase()}${id.slice(1)}${part}`;
 }
 
 /**
- * Terms and refund stay one paragraph. Privacy is a list of titled sections.
+ * Privacy and terms are titled sections. Refund stays one paragraph.
  * `embedded` is the copy shown inside the phone app: same text, no page title,
  * because the app sheet already has one.
  */
@@ -50,7 +67,8 @@ export async function LegalPage({
       </a>
     ),
   };
-  const sections = kind === "privacy" ? PRIVACY_SECTIONS : [];
+  const sections =
+    kind === "privacy" ? PRIVACY_SECTIONS : kind === "terms" ? TERMS_SECTIONS : [];
 
   return (
     <article
@@ -73,7 +91,7 @@ export async function LegalPage({
         <p>{t.rich(`${kind}Body`, rich)}</p>
       )}
       <p className="text-small text-ink-3">
-        {t("lastUpdated", { date: formatDate(PUBLISHED, locale) })}
+        {t("lastUpdated", { date: formatDate(PUBLISHED[kind], locale) })}
       </p>
     </article>
   );

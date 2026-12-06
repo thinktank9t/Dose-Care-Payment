@@ -8,7 +8,7 @@ import {
   byDuration,
   fetchActivePlans,
   parseDuration,
-  planDays,
+  savingAgainstShortest,
   type ClaimPlan,
 } from "@/lib/premium-claim";
 import { Skeleton } from "./Skeleton";
@@ -79,21 +79,12 @@ export async function PriceCards() {
   const ordered = [...plans].sort(byDuration);
   const highlighted = bestValuePeriod(ordered);
 
-  // What a longer plan saves against renewing the shortest one all the way.
-  const baseline = ordered[0];
-  const baselineRate = planDays(baseline) > 0 ? baseline.amount / planDays(baseline) : 0;
-  const savingOn = (plan: ClaimPlan) => {
-    const days = planDays(plan);
-    if (!baselineRate || !days || plan.period === baseline.period) return 0;
-    return Math.round(baselineRate * days - plan.amount);
-  };
-
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {ordered.map((plan) => {
         const highlight = plan.period === highlighted;
         const per = perLabel(plan.period);
-        const saving = savingOn(plan);
+        const saving = savingAgainstShortest(plan, ordered);
         return (
           <article
             key={plan.period}

@@ -114,14 +114,39 @@ export function byDuration(a: ClaimPlan, b: ClaimPlan): number {
 }
 
 /**
- * Best value is the cheapest *per day*, not the cheapest or dearest sticker
- * price — a long plan can legitimately cost more up front and still win.
+ * Calendar months the plan covers. Monthly is 1 and yearly is 12, matching
+ * the cards ("lasts 1 month", "lasts 12 months"), not a 30-day or 365-day count.
+ */
+export function planMonths(plan: ClaimPlan): number {
+  if (plan.period === "monthly") return 1;
+  if (plan.period === "yearly") return 12;
+  const parsed = parseDuration(plan.duration);
+  if (!parsed) return 0;
+  if (parsed.unit === "year") return parsed.count * 12;
+  if (parsed.unit === "month") return parsed.count;
+  return 0;
+}
+
+/** How much a longer plan saves against repeating the shortest one. */
+export function savingAgainstShortest(plan: ClaimPlan, plans: ClaimPlan[]): number {
+  const rated = plans.filter((p) => planMonths(p) > 0);
+  if (rated.length === 0) return 0;
+  const baseline = rated.reduce((a, b) => (planMonths(a) <= planMonths(b) ? a : b));
+  const baseMonths = planMonths(baseline);
+  const months = planMonths(plan);
+  if (!baseMonths || months <= baseMonths || months % baseMonths !== 0) return 0;
+  return Math.max(0, baseline.amount * (months / baseMonths) - plan.amount);
+}
+
+/**
+ * Best value is the cheapest per month, not the cheapest sticker price.
+ * A yearly plan can cost more up front and still win.
  */
 export function bestValuePeriod(plans: ClaimPlan[]): string | null {
-  const rated = plans.filter((p) => planDays(p) > 0);
+  const rated = plans.filter((p) => planMonths(p) > 0);
   if (rated.length < 2) return null;
   return rated.reduce((best, p) =>
-    p.amount / planDays(p) < best.amount / planDays(best) ? p : best,
+    p.amount / planMonths(p) < best.amount / planMonths(best) ? p : best,
   ).period;
 }
 
