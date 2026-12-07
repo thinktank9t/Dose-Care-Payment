@@ -17,7 +17,7 @@ import {
 } from "@/lib/actions/care-sync";
 import { isUuid } from "@/lib/care/db-map";
 import type { InviteWrite, RemoveWrite } from "@/lib/care/invite";
-import { sampleCircle } from "@/lib/care/schedule";
+import { canMarkTaken, sampleCircle } from "@/lib/care/schedule";
 import { guestEntitlement, type Entitlement } from "@/lib/entitlement";
 import type {
   DoseLog,
@@ -306,6 +306,8 @@ export function CareProvider({
         if (med) void pushMedicine({ ...med, paused }, owner);
       },
       markDose: ({ medicineId, date, time, status, snoozeMinutes = 10, personId }) => {
+        // The screens grey the button out; this is the one gate they all pass.
+        if (status === "taken" && !canMarkTaken(date, time)) return;
         update((current) => {
           const logs = personId ? current.personLogs[personId] ?? [] : current.logs;
           const previous = logs.find(

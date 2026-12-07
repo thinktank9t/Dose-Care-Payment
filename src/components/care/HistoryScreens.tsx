@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import {
+  TAKE_WINDOW_HOURS,
+  canMarkTaken,
   dayMark,
   formatClock,
   isPast,
@@ -22,6 +24,7 @@ import { useCare } from "./store";
 /** Calendar key: each label next to a swatch styled like the matching day. */
 const LEGEND = [
   ["history.allTaken", "day-ok"],
+  ["history.partTaken", "day-progress"],
   ["history.someMissed", "day-part"],
   ["history.mostMissed", "day-miss"],
   ["history.nothing", "bg-bg-alt border border-line"],
@@ -99,6 +102,7 @@ export function HistoryScreen() {
             mark === "all" ? t("history.allTaken") :
             mark === "some" ? t("history.someMissed") :
             mark === "most" ? t("history.mostMissed") :
+            mark === "partial" ? t("history.partTaken") :
             null;
           const isToday = cell.key === todayKey(now);
           return (
@@ -115,6 +119,7 @@ export function HistoryScreen() {
                 mark === "all" ? "day-ok font-medium" :
                 mark === "some" ? "day-part font-semibold" :
                 mark === "most" ? "day-miss font-medium" :
+                mark === "partial" ? "day-progress font-semibold" :
                 mark === "today" ? "bg-surface" :
                 "bg-bg-alt text-ink-2"
               } ${cell.inMonth && isToday ? "border border-ink" : ""}`}
@@ -161,7 +166,7 @@ export function HistoryScreen() {
 
 export function HistoryDay({ date }: { date: string }) {
   const t = useTranslations("care");
-  const locale = useLocale();
+  const locale = useLocale() as Locale;
   const router = useRouter();
   const { ready, profile, markDose } = useCare();
   const [editing, setEditing] = useState<ScheduledDose | null>(null);
@@ -198,7 +203,10 @@ export function HistoryDay({ date }: { date: string }) {
       {editing ? (
         <Sheet title={editing.medicine.name} onClose={() => setEditing(null)}>
           <p className="mb-3 text-ink-2">{t("history.correct")}</p>
-          <button type="button" className="btn btn-primary w-full" onClick={() => setStatus("taken")}>{t("history.taken")}</button>
+          <button type="button" className="btn btn-primary w-full" disabled={!canMarkTaken(editing.date, editing.time)} onClick={() => setStatus("taken")} data-testid="history-taken">{t("history.taken")}</button>
+          {canMarkTaken(editing.date, editing.time) ? null : (
+            <p className="mt-2 text-small text-ink-2" data-testid="take-window-note">{t("today.takeWindow", { hours: formatNumber(TAKE_WINDOW_HOURS, locale) })}</p>
+          )}
           <button type="button" className="btn btn-secondary mt-2 w-full" onClick={() => setStatus("skipped")}>{t("history.skipped")}</button>
         </Sheet>
       ) : null}

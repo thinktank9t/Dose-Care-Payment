@@ -15,6 +15,8 @@ import {
   todayKey,
   unitKey,
   weekMarks,
+  TAKE_WINDOW_HOURS,
+  canMarkTaken,
 } from "@/lib/care/schedule";
 import { formatNumber, localizeDigits } from "@/lib/format";
 import type { AlertSound, DoseLog, Food, MedColor, MedForm, Medicine, Repeat } from "@/lib/care/types";
@@ -352,6 +354,8 @@ export function MedicineDetail({ id, personId }: { id: string; personId?: string
                           type="button"
                           aria-pressed={done}
                           className={`btn btn-sm ${done ? "bg-accent-soft text-accent-ink" : "btn-primary"}`}
+                          disabled={!done && !canMarkTaken(today, dose.time)}
+                          title={!done && !canMarkTaken(today, dose.time) ? t("today.takeWindow", { hours: formatNumber(TAKE_WINDOW_HOURS, locale) }) : undefined}
                           onClick={() => markDose({ medicineId: med.id, date: today, time: dose.time, status: "taken", personId })}
                           data-testid="med-taken"
                         >

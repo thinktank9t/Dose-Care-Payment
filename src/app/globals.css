@@ -208,6 +208,11 @@ html {
   background: linear-gradient(135deg, var(--day-ok-bg) 50%, var(--day-miss-bg) 50%);
   color: var(--ink);
 }
+/* Some taken, the rest not due yet: the green half is earned so far. */
+.day-progress {
+  background: linear-gradient(135deg, var(--day-ok-bg) 50%, var(--bg-alt) 50%);
+  color: var(--ink);
+}
 
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(-12px); }

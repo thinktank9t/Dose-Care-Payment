@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/routing";
 import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
 import { newInviteCode, type InviteWrite } from "@/lib/care/invite";
-import { formatClock, scheduledDoses, todayKey } from "@/lib/care/schedule";
+import { canMarkTaken, formatClock, scheduledDoses, todayKey } from "@/lib/care/schedule";
 import { localizeDigits } from "@/lib/format";
 import type { Permissions } from "@/lib/care/types";
 import { DoseFlag, EmptyState, Icon, MedGlyph, ScreenHeader, Segmented, Sheet, Toggle } from "./chrome";
@@ -274,7 +274,7 @@ export function PersonScreen({ personId }: { personId: string }) {
                 <span className="text-small text-ink-2">{formatClock(dose.time, locale)}</span>
               </span>
               {person.permissions.markDoses && dose.status !== "taken" ? (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => markDose({ medicineId: dose.medicine.id, date: dose.date, time: dose.time, status: "taken", personId: person.id })}>{t("today.took")}</button>
+                <button type="button" className="btn btn-secondary btn-sm" disabled={!canMarkTaken(dose.date, dose.time)} onClick={() => markDose({ medicineId: dose.medicine.id, date: dose.date, time: dose.time, status: "taken", personId: person.id })}>{t("today.took")}</button>
               ) : dose.status === "taken" ? <Icon name="check" size={18} /> : <DoseFlag dose={dose} />}
             </li>
           ))}
