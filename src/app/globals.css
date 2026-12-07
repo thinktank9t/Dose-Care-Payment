@@ -22,6 +22,9 @@
   --danger-soft: #f6dede;
   --pending: #7a5116;
   --pending-soft: #f7e9d4;
+  /* History calendar days: taken, missed, and the two halves of a mixed day. */
+  --day-ok-bg: #bfe6d0; --day-ok-fg: #14532d;
+  --day-miss-bg: #f8c9d1; --day-miss-fg: #8f1d35;
   --shimmer-band: rgba(255, 255, 255, 0.35);
   /* The dialog sits above the cards. Light pages separate it with the scrim
      and shadow; the panel itself stays the white card colour. */
@@ -59,6 +62,10 @@
     --danger-soft: #3a1d1d;
     --pending: #e5b770;
     --pending-soft: #3a2e1a;
+
+    --day-ok-bg: #1f5a41; --day-ok-fg: #c9f2dd;
+
+    --day-miss-bg: #6a2533; --day-miss-fg: #ffd0d8;
     --shimmer-band: rgba(255, 255, 255, 0.08);
     /* Cards stay #15232c. The dialog is one step lighter, with a real edge,
        and the page drops behind a dark scrim. A dark shadow is invisible here. */
@@ -99,6 +106,10 @@
   --danger-soft: #3a1d1d;
   --pending: #e5b770;
   --pending-soft: #3a2e1a;
+
+  --day-ok-bg: #1f5a41; --day-ok-fg: #c9f2dd;
+
+  --day-miss-bg: #6a2533; --day-miss-fg: #ffd0d8;
   --shimmer-band: rgba(255, 255, 255, 0.08);
   --sheet: #243e4b;
   --sheet-line: rgba(234, 241, 244, 0.28);
@@ -187,6 +198,15 @@ html {
 
 .sheet-panel {
   animation: sheet-panel-in 180ms ease-out;
+}
+
+/* History calendar. A day is green when every dose was taken, red when every
+   dose was missed, and split corner to corner when it was some of each. */
+.day-ok { background: var(--day-ok-bg); color: var(--day-ok-fg); }
+.day-miss { background: var(--day-miss-bg); color: var(--day-miss-fg); }
+.day-part {
+  background: linear-gradient(135deg, var(--day-ok-bg) 50%, var(--day-miss-bg) 50%);
+  color: var(--ink);
 }
 
 @keyframes toast-in {

@@ -631,7 +631,7 @@
       "export": "Export PDF",
       "allTaken": "All taken",
       "someMissed": "Some missed",
-      "mostMissed": "Most missed",
+      "mostMissed": "All missed",
       "nothing": "Nothing due",
       "today": "Today",
       "rangeMonth": "This month",

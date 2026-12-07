@@ -21,9 +21,9 @@ import { useCare } from "./store";
 
 /** Calendar key: each label next to a swatch styled like the matching day. */
 const LEGEND = [
-  ["history.allTaken", "bg-accent-soft"],
-  ["history.someMissed", "bg-pending-soft"],
-  ["history.mostMissed", "bg-warn-soft"],
+  ["history.allTaken", "day-ok"],
+  ["history.someMissed", "day-part"],
+  ["history.mostMissed", "day-miss"],
   ["history.nothing", "bg-bg-alt border border-line"],
   ["history.today", "border border-ink bg-surface"],
 ] as const;
@@ -94,20 +94,30 @@ export function HistoryScreen() {
         {cells.map((cell) => {
           const mark = dayMark(profile.medicines, profile.logs, cell.key, now);
           const day = Number(cell.key.slice(-2));
+          // Colour is not the only signal: the state is also in the label.
+          const state =
+            mark === "all" ? t("history.allTaken") :
+            mark === "some" ? t("history.someMissed") :
+            mark === "most" ? t("history.mostMissed") :
+            null;
+          const isToday = cell.key === todayKey(now);
           return (
             <button
               key={cell.key}
               type="button"
               disabled={!cell.inMonth}
               onClick={() => router.push(`/history/${cell.key}`)}
+              aria-label={state ? `${formatNumber(day, locale)}, ${state}` : undefined}
+              aria-current={isToday ? "date" : undefined}
+              data-mark={mark}
               className={`flex aspect-square flex-col items-center justify-center rounded-2xl text-[13px] ${
                 !cell.inMonth ? "invisible" :
-                mark === "all" ? "bg-accent-soft text-accent-ink" :
-                mark === "some" ? "bg-pending-soft text-pending" :
-                mark === "most" ? "bg-warn-soft text-warn" :
-                mark === "today" ? "border border-ink bg-surface" :
+                mark === "all" ? "day-ok font-medium" :
+                mark === "some" ? "day-part font-semibold" :
+                mark === "most" ? "day-miss font-medium" :
+                mark === "today" ? "bg-surface" :
                 "bg-bg-alt text-ink-2"
-              }`}
+              } ${cell.inMonth && isToday ? "border border-ink" : ""}`}
             >
               {formatNumber(day, locale)}
             </button>

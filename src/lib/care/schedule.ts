@@ -148,7 +148,9 @@ export function dayMark(medicines: Medicine[], logs: DoseLog[], key: string, now
   ).length;
   if (taken === doses.length) return "all";
   if (key === today && missed === 0) return "today";
-  if (missed >= doses.length) return "most";
+  // "most" is the all-red day: every dose missed, or (today only) some missed
+  // and none taken yet. "some" is the split day and needs one of each.
+  if (missed >= doses.length || (missed > 0 && taken === 0)) return "most";
   if (missed > 0) return "some";
   return "today";
 }
