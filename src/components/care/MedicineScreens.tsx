@@ -19,6 +19,8 @@ import {
 import { formatNumber, localizeDigits } from "@/lib/format";
 import type { AlertSound, DoseLog, Food, MedColor, MedForm, Medicine, Repeat } from "@/lib/care/types";
 import { BackButton, EmptyState, Icon, starterTips, MedGlyph, STICKY_ACTION, ScreenHeader, Segmented, Sheet, Toggle } from "./chrome";
+import { catalogForm } from "@/lib/care/catalog";
+import { MedicineNameField } from "./MedicineNameField";
 import { useCare } from "./store";
 
 const FORMS: MedForm[] = ["tablet", "capsule", "liquid", "injection"];
@@ -520,17 +522,20 @@ export function MedicineForm({
             <label className="block text-small text-ink-2" htmlFor="med-name">
               {t("form.name")} <span className="text-danger" aria-hidden>*</span>
             </label>
-            <input
+            <MedicineNameField
               id="med-name"
-              required
-              aria-required
-              aria-invalid={tried && !!nameError}
-              aria-describedby={tried && nameError ? "med-name-error" : undefined}
-              className={`field mt-2 w-full ${tried && nameError ? "!border-danger" : ""}`}
+              invalid={tried && !!nameError}
+              describedBy={tried && nameError ? "med-name-error" : undefined}
               placeholder={t("form.namePh")}
               value={med.name}
               onBlur={() => setTried(true)}
-              onChange={(event) => patch({ name: event.target.value })}
+              onChange={(name) => patch({ name })}
+              onPick={(item) => {
+                // The catalog knows the shape for most medicines; keep the
+                // person's choice when it does not (a cream, an inhaler).
+                const form = catalogForm(item.form);
+                patch(form ? { name: item.name, form } : { name: item.name });
+              }}
             />
             {tried && nameError ? <p id="med-name-error" className="mt-1.5 text-small text-danger" role="alert">{nameError}</p> : null}
           </div>

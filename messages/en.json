@@ -574,6 +574,7 @@
       "supplyTitle": "Supply & refills",
       "name": "Medicine name",
       "namePh": "e.g. Lisinopril",
+      "suggestions": "Matching medicines",
       "form": "Form",
       "tablet": "Tablet",
       "capsule": "Capsule",
