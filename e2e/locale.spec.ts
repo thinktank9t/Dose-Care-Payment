@@ -20,10 +20,10 @@ test("the chosen language survives Back", async ({ page }) => {
   await expect(page).toHaveURL(/\/bn\/get-premium$/);
 
   await page.getByTestId("link-check-status").click();
-  await expect(page).toHaveURL(/\/bn\/check-status$/);
+  await expect(page).toHaveURL(/\/bn\/account$/);
 
   await page.getByTestId("lang-en").click();
-  await expect(page).toHaveURL(/\/en\/check-status$/);
+  await expect(page).toHaveURL(/\/en\/account$/);
 
   // Back returns to the earlier entry, whose URL still says Bangla. The guard
   // rewrites it to the language the reader just chose.
@@ -42,7 +42,7 @@ test("the query string survives the correction", async ({ page }) => {
 test("Back is corrected at every step, not just the first", async ({ page }) => {
   await page.goto("/bn/get-premium");
   await page.getByTestId("link-check-status").click();
-  await expect(page).toHaveURL(/\/bn\/check-status$/);
+  await expect(page).toHaveURL(/\/bn\/account$/);
   // Header tab on desktop, bottom bar (`-mobile`) on phones: click whichever shows.
   await page.locator('[data-testid^="nav-get-premium"]:visible').click();
   await expect(page).toHaveURL(/\/bn\/get-premium$/);
@@ -51,7 +51,7 @@ test("Back is corrected at every step, not just the first", async ({ page }) => 
   await expect(page).toHaveURL(/\/en\/get-premium$/);
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/en\/check-status$/);
+  await expect(page).toHaveURL(/\/en\/account$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/get-premium$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -63,7 +63,7 @@ test("switching to Bangla is not undone by the guard", async ({ page }) => {
   await expect(page).toHaveURL(/\/bn\/get-premium$/);
 
   await page.getByTestId("link-check-status").click();
-  await expect(page).toHaveURL(/\/bn\/check-status$/);
+  await expect(page).toHaveURL(/\/bn\/account$/);
   await page.waitForTimeout(500);
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
 });

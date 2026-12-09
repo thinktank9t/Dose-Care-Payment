@@ -1,4 +1,4 @@
-import type { AlertSound, CarePerson, DoseLog, Food, MedColor, MedForm, Medicine, Permissions, Repeat } from "./types";
+import type { AlertSound, CarePerson, DoseLog, Food, Helper, MedColor, MedForm, Medicine, Permissions, Repeat } from "./types";
 import { todayKey } from "./schedule";
 
 const COLORS: MedColor[] = ["sand", "sky", "blush", "stone", "mint"];
@@ -233,6 +233,14 @@ export function permsToDb(perms: Permissions) {
     add_medicine: perms.editMedicines,
     view_history: perms.seeHistory,
   };
+}
+
+export function helperFromLink(
+  link: { id: string; caregiver_user_id: string | null; status: string },
+  name: string,
+): Helper | null {
+  if (link.status !== "active" && link.status !== "requested") return null;
+  return { id: link.id, name, status: link.status };
 }
 
 export function personFromLink(link: DbLink, name: string, medicines: Medicine[], userId: string): CarePerson {

@@ -22,7 +22,17 @@
   --danger-soft: #f6dede;
   --pending: #7a5116;
   --pending-soft: #f7e9d4;
+  /* History calendar days: taken, missed, and the two halves of a mixed day. */
+  --day-ok-bg: #bfe6d0; --day-ok-fg: #14532d;
+  --day-miss-bg: #f8c9d1; --day-miss-fg: #8f1d35;
   --shimmer-band: rgba(255, 255, 255, 0.35);
+  /* The dialog sits above the cards. Light pages separate it with the scrim
+     and shadow; the panel itself stays the white card colour. */
+  --sheet: #ffffff;
+  --sheet-line: rgba(15, 28, 36, 0.16);
+  --scrim: rgba(15, 28, 36, 0.56);
+  --sheet-shadow: 0 -12px 36px rgba(15, 28, 36, 0.18);
+  --sheet-shadow-md: 0 24px 56px rgba(15, 28, 36, 0.22);
   --gutter: 22px;
   /* Medicine icon tints (lib/care/schedule.ts MED_COLORS), light and dark. */
   --med-sand-bg: #f4e6d4; --med-sand-fg: #8a5a2a;
@@ -52,7 +62,18 @@
     --danger-soft: #3a1d1d;
     --pending: #e5b770;
     --pending-soft: #3a2e1a;
+
+    --day-ok-bg: #1f5a41; --day-ok-fg: #c9f2dd;
+
+    --day-miss-bg: #6a2533; --day-miss-fg: #ffd0d8;
     --shimmer-band: rgba(255, 255, 255, 0.08);
+    /* Cards stay #15232c. The dialog is one step lighter, with a real edge,
+       and the page drops behind a dark scrim. A dark shadow is invisible here. */
+    --sheet: #243e4b;
+    --sheet-line: rgba(234, 241, 244, 0.28);
+    --scrim: rgba(0, 0, 0, 0.78);
+    --sheet-shadow: 0 -16px 40px rgba(0, 0, 0, 0.6);
+    --sheet-shadow-md: 0 28px 64px rgba(0, 0, 0, 0.62);
     --med-sand-bg: #3a2e1a; --med-sand-fg: #e5b770;
     --med-sky-bg: #123a4d; --med-sky-fg: #8fd3ec;
     --med-blush-bg: #3d1f2b; --med-blush-fg: #f0a3bc;
@@ -85,7 +106,16 @@
   --danger-soft: #3a1d1d;
   --pending: #e5b770;
   --pending-soft: #3a2e1a;
+
+  --day-ok-bg: #1f5a41; --day-ok-fg: #c9f2dd;
+
+  --day-miss-bg: #6a2533; --day-miss-fg: #ffd0d8;
   --shimmer-band: rgba(255, 255, 255, 0.08);
+  --sheet: #243e4b;
+  --sheet-line: rgba(234, 241, 244, 0.28);
+  --scrim: rgba(0, 0, 0, 0.78);
+  --sheet-shadow: 0 -16px 40px rgba(0, 0, 0, 0.6);
+  --sheet-shadow-md: 0 28px 64px rgba(0, 0, 0, 0.62);
   --med-sand-bg: #3a2e1a; --med-sand-fg: #e5b770;
   --med-sky-bg: #123a4d; --med-sky-fg: #8fd3ec;
   --med-blush-bg: #3d1f2b; --med-blush-fg: #f0a3bc;
@@ -99,6 +129,7 @@
   --ink-2: #26343c;
   --ink-3: #4a5963;
   --line: rgba(15, 28, 36, 0.4);
+  --sheet-line: rgba(15, 28, 36, 0.4);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -107,6 +138,7 @@
     --ink-2: #d3dee3;
     --ink-3: #a9b8c0;
     --line: rgba(234, 241, 244, 0.4);
+    --sheet-line: rgba(234, 241, 244, 0.4);
   }
 }
 
@@ -115,6 +147,7 @@
   --ink-2: #d3dee3;
   --ink-3: #a9b8c0;
   --line: rgba(234, 241, 244, 0.4);
+  --sheet-line: rgba(234, 241, 244, 0.4);
 }
 
 @theme inline {
@@ -147,6 +180,55 @@
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+}
+
+@keyframes sheet-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-panel-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sheet-scrim {
+  animation: sheet-scrim-in 160ms ease-out;
+}
+
+.sheet-panel {
+  animation: sheet-panel-in 180ms ease-out;
+}
+
+/* History calendar. A day is green when every dose was taken, red when every
+   dose was missed, and split corner to corner when it was some of each. */
+.day-ok { background: var(--day-ok-bg); color: var(--day-ok-fg); }
+.day-miss { background: var(--day-miss-bg); color: var(--day-miss-fg); }
+.day-part {
+  background: linear-gradient(135deg, var(--day-ok-bg) 50%, var(--day-miss-bg) 50%);
+  color: var(--ink);
+}
+/* Some taken, the rest not due yet: the green half is earned so far. */
+.day-progress {
+  background: linear-gradient(135deg, var(--day-ok-bg) 50%, var(--bg-alt) 50%);
+  color: var(--ink);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.toast-panel {
+  animation: toast-in 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-scrim,
+  .sheet-panel,
+  .toast-panel {
+    animation: none;
+  }
 }
 
 /* Crossfade locale / route changes instead of a hard blink. */

@@ -83,6 +83,16 @@ export function isPast(date: string, time: string, now = new Date()): boolean {
   return h < now.getHours() || (h === now.getHours() && (m || 0) <= now.getMinutes());
 }
 
+/** A dose can be marked taken only this close to its scheduled time, early or late. */
+export const TAKE_WINDOW_HOURS = 6;
+
+export function canMarkTaken(date: string, time: string, now = new Date()): boolean {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  const at = new Date(year, month - 1, day, hour, minute || 0);
+  return Math.abs(now.getTime() - at.getTime()) <= TAKE_WINDOW_HOURS * 3_600_000;
+}
+
 function findLog(logs: DoseLog[], medicineId: string, date: string, time: string) {
   return logs.find((log) => log.medicineId === medicineId && log.date === date && log.time === time);
 }
@@ -135,7 +145,11 @@ export function daysOfSupply(med: Medicine): number | null {
   return Math.max(0, Math.round(med.stock / per));
 }
 
-export type DayMark = "none" | "all" | "some" | "most" | "today" | "future";
+/**
+ * "all" every dose taken, "most" the red day, "some" taken and missed mixed,
+ * "partial" some taken and the rest not yet due (today, mid-day).
+ */
+export type DayMark = "none" | "all" | "some" | "most" | "partial" | "today" | "future";
 
 export function dayMark(medicines: Medicine[], logs: DoseLog[], key: string, now = new Date()): DayMark {
   const doses = scheduledDoses(medicines, logs, key, now);
@@ -147,9 +161,11 @@ export function dayMark(medicines: Medicine[], logs: DoseLog[], key: string, now
     (dose) => dose.status === "skipped" || (dose.status !== "taken" && isPast(key, dose.time, now)),
   ).length;
   if (taken === doses.length) return "all";
-  if (key === today && missed === 0) return "today";
-  if (missed >= doses.length) return "most";
+  // "most" is the all-red day: every dose missed, or (today only) some missed
+  // and none taken yet. "some" is the split day and needs one of each.
+  if (missed >= doses.length || (missed > 0 && taken === 0)) return "most";
   if (missed > 0) return "some";
+  if (taken > 0) return "partial";
   return "today";
 }
 

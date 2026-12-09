@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Backdrop } from "@/components/Backdrop";
 import { Sparkle } from "@/components/Sparkle";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ToastProvider } from "@/components/Toast";
 import type { ThemeChoice } from "@/lib/theme";
 import { Icon } from "./chrome";
 import { useCare } from "./store";
@@ -105,6 +106,7 @@ export function AppShell({ children, theme }: { children: React.ReactNode; theme
 
   return (
     <ShellContext.Provider value={shell}>
+      <ToastProvider>
       <div className="flex min-h-svh flex-1 flex-col bg-bg">
         <header className="sticky top-0 z-20 border-b border-line bg-bg">
           <a
@@ -214,6 +216,7 @@ export function AppShell({ children, theme }: { children: React.ReactNode; theme
           </nav>
         ) : null}
       </div>
+      </ToastProvider>
     </ShellContext.Provider>
   );
 }

@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { premiumView, type PremiumStatusResult } from "../../src/lib/premium-status";
+import {
+  entriesFromRequests,
+  entryFromLastPayment,
+  premiumView,
+  type PremiumStatusResult,
+} from "../../src/lib/premium-status";
 
 const now = new Date("2026-10-01T12:00:00Z");
 
@@ -79,4 +84,32 @@ test("never subscribed -> none", () => {
 test("a malformed date is ignored rather than crashing the card", () => {
   const v = premiumView({ ...base, is_premium: true, plan: "premium", premium_until: "not-a-date" }, now);
   assert.equal(v.kind === "premium" && v.until, null);
+});
+
+test("recent requests with a transaction id become billing rows", () => {
+  const rows = entriesFromRequests({
+    ...base,
+    recent_requests: [
+      { id: "c1", trx_id: "ABC123XY9Z", amount: "550", status: "approved", created_at: "2026-10-01T00:00:00Z" },
+      { note: "no transaction here" },
+    ],
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.trxId, "ABC123XY9Z");
+  assert.equal(rows[0]?.amount, 550);
+  assert.equal(rows[0]?.status, "verified");
+});
+
+test("a request list without transaction ids is not a billing list", () => {
+  assert.deepEqual(entriesFromRequests({ ...base, recent_requests: [{ pending: true }] }), []);
+});
+
+test("the last payment is one billing row when no request list was sent", () => {
+  const row = entryFromLastPayment({
+    ...base,
+    is_premium: true,
+    last_payment: { amount: 550, trx_id: "ABC123XY9Z", paid_at: "2026-10-01T00:00:00Z" },
+  });
+  assert.equal(row?.trxId, "ABC123XY9Z");
+  assert.equal(row?.status, "verified");
 });

@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import {
+  TAKE_WINDOW_HOURS,
+  canMarkTaken,
   dayMark,
   formatClock,
   isPast,
@@ -16,13 +18,15 @@ import {
 import { DATE_LOCALE, formatNumber, formatPercent } from "@/lib/format";
 import type { DoseLog, ScheduledDose } from "@/lib/care/types";
 import { Icon, ScreenHeader, Sheet } from "./chrome";
+import { FeatureSheets, useFeatureGate } from "./PremiumGate";
 import { useCare } from "./store";
 
 /** Calendar key: each label next to a swatch styled like the matching day. */
 const LEGEND = [
-  ["history.allTaken", "bg-accent-soft"],
-  ["history.someMissed", "bg-pending-soft"],
-  ["history.mostMissed", "bg-warn-soft"],
+  ["history.allTaken", "day-ok"],
+  ["history.partTaken", "day-progress"],
+  ["history.someMissed", "day-part"],
+  ["history.mostMissed", "day-miss"],
   ["history.nothing", "bg-bg-alt border border-line"],
   ["history.today", "border border-ink bg-surface"],
 ] as const;
@@ -32,6 +36,7 @@ export function HistoryScreen() {
   const locale = useLocale() as Locale;
   const router = useRouter();
   const { profile } = useCare();
+  const gate = useFeatureGate("/history");
   const now = new Date();
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [exportOpen, setExportOpen] = useState(false);
@@ -92,20 +97,32 @@ export function HistoryScreen() {
         {cells.map((cell) => {
           const mark = dayMark(profile.medicines, profile.logs, cell.key, now);
           const day = Number(cell.key.slice(-2));
+          // Colour is not the only signal: the state is also in the label.
+          const state =
+            mark === "all" ? t("history.allTaken") :
+            mark === "some" ? t("history.someMissed") :
+            mark === "most" ? t("history.mostMissed") :
+            mark === "partial" ? t("history.partTaken") :
+            null;
+          const isToday = cell.key === todayKey(now);
           return (
             <button
               key={cell.key}
               type="button"
               disabled={!cell.inMonth}
               onClick={() => router.push(`/history/${cell.key}`)}
+              aria-label={state ? `${formatNumber(day, locale)}, ${state}` : undefined}
+              aria-current={isToday ? "date" : undefined}
+              data-mark={mark}
               className={`flex aspect-square flex-col items-center justify-center rounded-2xl text-[13px] ${
                 !cell.inMonth ? "invisible" :
-                mark === "all" ? "bg-accent-soft text-accent-ink" :
-                mark === "some" ? "bg-pending-soft text-pending" :
-                mark === "most" ? "bg-warn-soft text-warn" :
-                mark === "today" ? "border border-ink bg-surface" :
+                mark === "all" ? "day-ok font-medium" :
+                mark === "some" ? "day-part font-semibold" :
+                mark === "most" ? "day-miss font-medium" :
+                mark === "partial" ? "day-progress font-semibold" :
+                mark === "today" ? "bg-surface" :
                 "bg-bg-alt text-ink-2"
-              }`}
+              } ${cell.inMonth && isToday ? "border border-ink" : ""}`}
             >
               {formatNumber(day, locale)}
             </button>
@@ -127,7 +144,7 @@ export function HistoryScreen() {
           </li>
         ))}
       </ul>
-      <button type="button" className="btn btn-primary mt-6" onClick={() => setExportOpen(true)}>{t("history.export")}</button>
+      <button type="button" className="btn btn-primary mt-6" onClick={() => { if (gate.allowPremium()) setExportOpen(true); }}>{t("history.export")}</button>
       </div>
       </div>
       <div id="print-history" className="hidden" />
@@ -137,13 +154,19 @@ export function HistoryScreen() {
           <button type="button" className="btn btn-secondary w-full" onClick={() => printRange(30)}>{t("history.range30")}</button>
         </Sheet>
       ) : null}
+      <FeatureSheets
+        mode={gate.mode}
+        next={gate.next}
+        onClose={gate.close}
+        onTrialConfirm={gate.confirmTrial}
+      />
     </div>
   );
 }
 
 export function HistoryDay({ date }: { date: string }) {
   const t = useTranslations("care");
-  const locale = useLocale();
+  const locale = useLocale() as Locale;
   const router = useRouter();
   const { ready, profile, markDose } = useCare();
   const [editing, setEditing] = useState<ScheduledDose | null>(null);
@@ -180,7 +203,10 @@ export function HistoryDay({ date }: { date: string }) {
       {editing ? (
         <Sheet title={editing.medicine.name} onClose={() => setEditing(null)}>
           <p className="mb-3 text-ink-2">{t("history.correct")}</p>
-          <button type="button" className="btn btn-primary w-full" onClick={() => setStatus("taken")}>{t("history.taken")}</button>
+          <button type="button" className="btn btn-primary w-full" disabled={!canMarkTaken(editing.date, editing.time)} onClick={() => setStatus("taken")} data-testid="history-taken">{t("history.taken")}</button>
+          {canMarkTaken(editing.date, editing.time) ? null : (
+            <p className="mt-2 text-small text-ink-2" data-testid="take-window-note">{t("today.takeWindow", { hours: formatNumber(TAKE_WINDOW_HOURS, locale) })}</p>
+          )}
           <button type="button" className="btn btn-secondary mt-2 w-full" onClick={() => setStatus("skipped")}>{t("history.skipped")}</button>
         </Sheet>
       ) : null}

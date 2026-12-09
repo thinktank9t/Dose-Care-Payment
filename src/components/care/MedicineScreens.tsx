@@ -15,15 +15,20 @@ import {
   todayKey,
   unitKey,
   weekMarks,
+  TAKE_WINDOW_HOURS,
+  canMarkTaken,
 } from "@/lib/care/schedule";
 import { formatNumber, localizeDigits } from "@/lib/format";
 import type { AlertSound, DoseLog, Food, MedColor, MedForm, Medicine, Repeat } from "@/lib/care/types";
 import { BackButton, EmptyState, Icon, starterTips, MedGlyph, STICKY_ACTION, ScreenHeader, Segmented, Sheet, Toggle } from "./chrome";
+import { catalogForm } from "@/lib/care/catalog";
+import { MedicineNameField } from "./MedicineNameField";
 import { useCare } from "./store";
 
 const FORMS: MedForm[] = ["tablet", "capsule", "liquid", "injection"];
 const COLORS: MedColor[] = ["sand", "sky", "blush", "stone", "mint"];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const STEP_BUTTON = "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-[20px]";
 
 export function MedicinesScreen() {
   const t = useTranslations("care");
@@ -349,6 +354,8 @@ export function MedicineDetail({ id, personId }: { id: string; personId?: string
                           type="button"
                           aria-pressed={done}
                           className={`btn btn-sm ${done ? "bg-accent-soft text-accent-ink" : "btn-primary"}`}
+                          disabled={!done && !canMarkTaken(today, dose.time)}
+                          title={!done && !canMarkTaken(today, dose.time) ? t("today.takeWindow", { hours: formatNumber(TAKE_WINDOW_HOURS, locale) }) : undefined}
                           onClick={() => markDose({ medicineId: med.id, date: today, time: dose.time, status: "taken", personId })}
                           data-testid="med-taken"
                         >
@@ -484,6 +491,15 @@ export function MedicineForm({
   const stepError = step === 1 ? nameError : step === 2 ? dateError ?? timesError : packError;
   const stepValid = !stepError;
 
+  function changeAmount(by: number) {
+    if (nameError) {
+      setTried(true);
+      document.getElementById("med-name")?.focus();
+      return;
+    }
+    patch({ amount: Math.max(1, med.amount + by) });
+  }
+
   function next() {
     if (!stepValid) {
       setTried(true);
@@ -515,22 +531,25 @@ export function MedicineForm({
 
       {step === 1 && (
         <div className="mt-5 space-y-4">
-          <p className="text-small text-ink-2">{t("form.requiredNote")}</p>
+          <p className="text-small text-danger">{t("form.requiredNote")}</p>
           <div>
             <label className="block text-small text-ink-2" htmlFor="med-name">
               {t("form.name")} <span className="text-danger" aria-hidden>*</span>
             </label>
-            <input
+            <MedicineNameField
               id="med-name"
-              required
-              aria-required
-              aria-invalid={tried && !!nameError}
-              aria-describedby={tried && nameError ? "med-name-error" : undefined}
-              className={`field mt-2 w-full ${tried && nameError ? "!border-danger" : ""}`}
+              invalid={tried && !!nameError}
+              describedBy={tried && nameError ? "med-name-error" : undefined}
               placeholder={t("form.namePh")}
               value={med.name}
               onBlur={() => setTried(true)}
-              onChange={(event) => patch({ name: event.target.value })}
+              onChange={(name) => patch({ name })}
+              onPick={(item) => {
+                // The catalog knows the shape for most medicines; keep the
+                // person's choice when it does not (a cream, an inhaler).
+                const form = catalogForm(item.form);
+                patch(form ? { name: item.name, form } : { name: item.name });
+              }}
             />
             {tried && nameError ? <p id="med-name-error" className="mt-1.5 text-small text-danger" role="alert">{nameError}</p> : null}
           </div>
@@ -551,10 +570,12 @@ export function MedicineForm({
               <p className="font-medium">{t("form.amount")}</p>
               <p className="text-small text-ink-2">{t("form.amountHint")}</p>
             </div>
-            <div className="flex items-center gap-2">
-              <button type="button" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-[20px]" onClick={() => patch({ amount: Math.max(1, med.amount - 1) })} aria-label="-">−</button>
-              <span className="min-w-20 flex-1 text-center sm:flex-none">{med.amount} {t(`unit.${unitKey(med.form)}`)}</span>
-              <button type="button" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-[20px]" onClick={() => patch({ amount: med.amount + 1 })} aria-label="+">+</button>
+            {/* The amount belongs to a medicine. With no name yet the buttons
+                look off and a tap points at the name box instead of counting. */}
+            <div className={`flex items-center gap-2 ${nameError ? "text-ink-3" : ""}`} data-testid="amount-stepper">
+              <button type="button" className={`${STEP_BUTTON} ${nameError ? "opacity-50" : ""}`} aria-disabled={!!nameError} onClick={() => changeAmount(-1)} aria-label="-" data-testid="amount-minus">−</button>
+              <span className="min-w-20 flex-1 text-center sm:flex-none" data-testid="amount-value">{med.amount} {t(`unit.${unitKey(med.form)}`)}</span>
+              <button type="button" className={`${STEP_BUTTON} ${nameError ? "opacity-50" : ""}`} aria-disabled={!!nameError} onClick={() => changeAmount(1)} aria-label="+" data-testid="amount-plus">+</button>
             </div>
           </div>
           <div>
@@ -666,7 +687,7 @@ export function MedicineForm({
               ) : null}
             </div>
           ))}
-          <button type="button" className="min-h-12 w-full rounded-[18px] border border-dashed border-line text-ink-2 hover:text-ink" onClick={() => patch({ times: [...med.times, nextFreeTime(med.times)] })}>
+          <button type="button" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[18px] border border-dashed border-line text-ink-2 hover:text-ink" data-testid="add-time" onClick={() => patch({ times: [...med.times, nextFreeTime(med.times)] })}>
             <Icon name="plus" size={16} /> {t("form.addTime")}
           </button>
           <p className="text-small text-ink-2">{t("form.food")}</p>
@@ -756,8 +777,8 @@ export function MedicineForm({
             stays disabled until the step's required fields are filled, and
             the line above it says what is missing. */}
         {stepError ? (
-          <p className="mb-2 flex items-center gap-1.5 text-small text-ink-2 md:justify-end" role="status" data-testid="form-missing">
-            <span className="text-danger" aria-hidden>*</span>
+          <p className="mb-2 flex items-center gap-1.5 text-small text-danger md:justify-end" role="status" data-testid="form-missing">
+            <span aria-hidden>*</span>
             {stepError}
           </p>
         ) : null}

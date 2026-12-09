@@ -17,10 +17,9 @@ test("premium with future end -> active with period", () => {
   }
 });
 
-test("premium with null end -> active, no expiry", () => {
+test("premium word with no end date is not an active plan", () => {
   const s = planStatus({ plan: "premium", premium_until: null, plan_period: null }, now);
-  assert.equal(s.kind, "active");
-  if (s.kind === "active") assert.equal(s.until, null);
+  assert.equal(s.kind, "free");
 });
 
 test("past end -> ended, even if plan still says premium (cron not yet run)", () => {

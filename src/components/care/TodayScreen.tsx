@@ -14,10 +14,13 @@ import {
   scheduledDoses,
   todayKey,
   unitKey,
+  TAKE_WINDOW_HOURS,
+  canMarkTaken,
 } from "@/lib/care/schedule";
 import { DATE_LOCALE, formatNumber } from "@/lib/format";
 import type { ScheduledDose } from "@/lib/care/types";
 import { DoseFlag, EmptyState, Icon, MedGlyph, Sheet, starterTips } from "./chrome";
+import { PlanChip } from "./PremiumGate";
 import { useShell } from "./AppShell";
 import { useCare } from "./store";
 
@@ -65,6 +68,7 @@ export function TodayScreen() {
   }, []);
 
   function markTakenWithUndo(dose: ScheduledDose) {
+    if (!canMarkTaken(dose.date, dose.time)) return;
     commitPending();
     pendingRef.current = dose;
     setPending(dose);
@@ -146,6 +150,7 @@ export function TodayScreen() {
           </span>
         </Link>
       </div>
+      <PlanChip />
 
       {doses.length === 0 && profile.medicines.length === 0 ? (
         // Brand new: the card carries the one "Add medicine" button (the
@@ -250,9 +255,12 @@ export function TodayScreen() {
       {sheet ? (
         <Sheet title={sheet.medicine.name} onClose={() => setSheet(null)}>
           <p className="mb-4 text-ink-2">{formatClock(sheet.time, locale)}</p>
-          <button type="button" className="btn btn-primary w-full" onClick={() => { markDose({ medicineId: sheet.medicine.id, date: sheet.date, time: sheet.time, status: "taken" }); setSheet(null); }}>
+          <button type="button" className="btn btn-primary w-full" disabled={!canMarkTaken(sheet.date, sheet.time)} onClick={() => { markDose({ medicineId: sheet.medicine.id, date: sheet.date, time: sheet.time, status: "taken" }); setSheet(null); }}>
             <Icon name="check" size={18} /> {t("today.took")}
           </button>
+          {canMarkTaken(sheet.date, sheet.time) ? null : (
+            <p className="mt-2 text-small text-ink-2" data-testid="take-window-note">{t("today.takeWindow", { hours: formatNumber(TAKE_WINDOW_HOURS, locale) })}</p>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" className="btn btn-secondary" onClick={() => { markDose({ medicineId: sheet.medicine.id, date: sheet.date, time: sheet.time, status: "snoozed", snoozeMinutes: 10 }); setSheet(null); }}>
               {t("today.snooze")}
@@ -318,6 +326,10 @@ function DoseRow({
   const t = useTranslations("care");
   const done = dose.status === "taken";
   const skipped = dose.status === "skipped";
+  // Too early or too late to count as taken: the button is there but off,
+  // and the card's sheet says why.
+  const canTake = canMarkTaken(dose.date, dose.time);
+  const windowNote = t("today.takeWindow", { hours: formatNumber(TAKE_WINDOW_HOURS, locale as Locale) });
   const detail = dose.medicine.condition || (dose.medicine.food === "either" ? "" : t(`food.${dose.medicine.food}`));
   // Two controls side by side (a button cannot hold a button): the card body
   // opens the detail sheet; "Taken" is its own 44px target.
@@ -342,6 +354,8 @@ function DoseRow({
         <button
           type="button"
           onClick={onTaken}
+          disabled={!canTake}
+          title={canTake ? undefined : windowNote}
           className="btn btn-secondary min-h-11 shrink-0 gap-1.5 px-3 text-[14px]"
           aria-label={t("today.markTakenLabel", { name: dose.medicine.name })}
           data-testid="dose-taken"
