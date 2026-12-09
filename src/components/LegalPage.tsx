@@ -7,8 +7,8 @@ import { formatDate } from "@/lib/format";
 type Kind = "privacy" | "terms" | "refund";
 
 const PUBLISHED: Record<Kind, string> = {
-  privacy: "2026-12-05",
-  terms: "2026-12-06",
+  privacy: "2026-12-09",
+  terms: "2026-12-09",
   refund: "2026-12-06",
 };
 
