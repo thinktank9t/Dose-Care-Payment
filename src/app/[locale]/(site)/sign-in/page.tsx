@@ -3,8 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { getSession } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/next-path";
-import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
+import { GoogleSignInForm } from "@/components/GoogleSignInForm";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("signIn");
@@ -41,13 +41,13 @@ export default async function SignInPage({
           </p>
         ) : null}
 
-        <form action={signInWithGoogle} className="mt-7">
+        <GoogleSignInForm className="mt-7">
           <input type="hidden" name="next" value={next} />
           <button type="submit" className="btn btn-primary w-full" data-testid="google-sign-in">
             <GoogleMark />
             {t("button")}
           </button>
-        </form>
+        </GoogleSignInForm>
 
         <p className="mt-5 text-small text-ink-2">{t("note")}</p>
         <p className="mt-3 text-small text-ink-2">

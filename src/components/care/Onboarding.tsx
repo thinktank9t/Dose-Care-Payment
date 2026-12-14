@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
+import { GoogleSignInForm } from "@/components/GoogleSignInForm";
 import type { Locale } from "@/i18n/routing";
 import { formatNumber } from "@/lib/format";
 import { BackButton, Icon } from "./chrome";
@@ -32,13 +32,13 @@ export function Onboarding() {
           <h1 className="max-w-[12ch] text-[34px]">{t("signIn.title")}</h1>
           <p className="mt-3 max-w-[28ch] text-ink-2">{t("signIn.body")}</p>
         </div>
-        <form action={signInWithGoogle}>
+        <GoogleSignInForm>
           <input type="hidden" name="next" value="/" />
           <button type="submit" className="btn btn-primary w-full" data-testid="google-sign-in">
             <GoogleMark />
             {t("signIn.google")}
           </button>
-        </form>
+        </GoogleSignInForm>
         <p className="mt-5 text-center text-small text-ink-2">
           {t.rich("signIn.legal", {
             terms: (chunks) => <Link href="/terms" className="-mx-1 -my-3 inline-block px-1 py-3 underline">{chunks}</Link>,

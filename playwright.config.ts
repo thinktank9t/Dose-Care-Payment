@@ -37,6 +37,9 @@ export default defineConfig({
       NEXT_PUBLIC_PRICE_YEARLY_BDT: "4100",
       NEXT_PUBLIC_BKASH_NUMBER: "01700000000",
       NEXT_PUBLIC_SUPPORT_EMAIL: "support@example.com",
+      // Keep the plain fake-backend button: no Google Identity Services, even
+      // if .env.local sets a real Web client ID.
+      NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: "",
     },
   },
 });
