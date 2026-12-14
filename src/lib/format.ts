@@ -9,10 +9,14 @@ const NUMBER_OPTS: Record<Locale, Intl.NumberFormatOptions> = {
   bn: { maximumFractionDigits: 0, numberingSystem: "beng" },
 };
 
-export function formatDate(date: Date | string, locale: Locale): string {
+export function formatDate(
+  date: Date | string,
+  locale: Locale,
+  dateStyle: "medium" | "long" = "medium",
+): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return new Intl.DateTimeFormat(DATE_LOCALE[locale], {
-    dateStyle: "medium",
+    dateStyle,
     timeZone: "Asia/Dhaka",
   }).format(d);
 }

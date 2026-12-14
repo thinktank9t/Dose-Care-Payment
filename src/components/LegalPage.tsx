@@ -91,7 +91,10 @@ export async function LegalPage({
         <p>{t.rich(`${kind}Body`, rich)}</p>
       )}
       <p className="text-small text-ink-3">
-        {t("lastUpdated", { date: formatDate(PUBLISHED[kind], locale) })}
+        {/* Bangla spells the month out: its short month names read as clipped. */}
+        {t("lastUpdated", {
+          date: formatDate(PUBLISHED[kind], locale, locale === "bn" ? "long" : "medium"),
+        })}
       </p>
     </article>
   );
