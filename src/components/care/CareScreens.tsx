@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
+import { GoogleSignInForm } from "@/components/GoogleSignInForm";
 import { newInviteCode, type InviteWrite } from "@/lib/care/invite";
 import { canMarkTaken, formatClock, scheduledDoses, todayKey } from "@/lib/care/schedule";
 import { localizeDigits } from "@/lib/format";
@@ -186,10 +186,10 @@ function SignInSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title={t("carePage.signTitle")} onClose={onClose}>
       <p className="text-ink-2">{t("carePage.signBody")}</p>
-      <form action={signInWithGoogle} className="mt-4">
+      <GoogleSignInForm className="mt-4">
         <input type="hidden" name="next" value="/care" />
         <button type="submit" className="btn btn-primary w-full"><GoogleMark />{t("signIn.google")}</button>
-      </form>
+      </GoogleSignInForm>
     </Sheet>
   );
 }

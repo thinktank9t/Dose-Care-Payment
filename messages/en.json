@@ -209,6 +209,7 @@
     "button": "Continue with Google",
     "note": "Signing in only tells us which Dose Care account to upgrade. We never post anything or read your data.",
     "errorOauth": "Google sign-in didn't complete. Please try again.",
+    "errorAudience": "Google sign-in isn't set up for this site yet. Please try again later, or contact support.",
     "legal": "By continuing you agree to our <terms>Terms</terms> and <privacy>Privacy policy</privacy>."
   },
   "pay": {
