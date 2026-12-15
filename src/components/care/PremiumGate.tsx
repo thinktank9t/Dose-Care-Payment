@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { signInWithGoogle } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
+import { GoogleSignInForm } from "@/components/GoogleSignInForm";
 import { daysRemaining, inviteGate } from "@/lib/entitlement";
 import { formatDate, formatNumber } from "@/lib/format";
 import { Sheet } from "./chrome";
@@ -92,13 +92,13 @@ export function FeatureSheets({
     return (
       <Sheet title={t("premium.signTitle")} onClose={onClose}>
         <p className="text-ink-2">{t("premium.signBody")}</p>
-        <form action={signInWithGoogle} className="mt-4">
+        <GoogleSignInForm className="mt-4">
           <input type="hidden" name="next" value={next} />
           <button type="submit" className="btn btn-primary w-full">
             <GoogleMark />
             {t("premium.signIn")}
           </button>
-        </form>
+        </GoogleSignInForm>
       </Sheet>
     );
   }

@@ -54,6 +54,16 @@ export function playStore(): { url: string; isPlaceholder: boolean } {
     : { url: PLAY_STORE_PLACEHOLDER, isPlaceholder: true };
 }
 
+/**
+ * DoseCare's Google OAuth *Web* client ID (public; never the secret). Same
+ * value the Android app passes as `serverClientId` for that environment.
+ * Empty → the sign-in buttons fall back to Supabase-hosted OAuth.
+ * Literal read so Next inlines it into browser code.
+ */
+export function googleWebClientId(): string {
+  return (process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "").trim();
+}
+
 export function bkashConfig() {
   const accountType = process.env.NEXT_PUBLIC_BKASH_ACCOUNT_TYPE;
   const method = process.env.NEXT_PUBLIC_BKASH_METHOD;
@@ -83,6 +93,15 @@ export function isFakeBackend(): boolean {
  */
 function readEnv(name: string): string {
   return (process.env[name] ?? "").trim();
+}
+
+/**
+ * Secret of DoseCare's Google OAuth Web client (the one in
+ * NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID). Server-only: used to swap the sign-in
+ * popup's code for an ID token. Empty → sign-in falls back to Supabase OAuth.
+ */
+export function googleClientSecret(): string {
+  return readEnv("GOOGLE_CLIENT_SECRET");
 }
 
 export function serviceRoleKey(): string {
