@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
-import { Sparkle } from "./Sparkle";
+import { BrandMark } from "./BrandMark";
 
 /**
  * One 64px row at every width: logo on the left; Pricing and Get Premium (sm
@@ -33,9 +33,7 @@ export async function Header() {
       </a>
       <div className="container-page flex h-16 items-center justify-between gap-2">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-heading text-[19px] text-ink">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
-            <Sparkle size={16} />
-          </span>
+          <BrandMark />
           {/* Under 400px the row also holds language, theme and Sign in, so the
               wordmark steps back to the logo mark (still read by screen readers). */}
           <span className="max-[399px]:sr-only">Dose Care</span>
