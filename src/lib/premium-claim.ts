@@ -26,6 +26,9 @@ export const CLAIM_CODES = [
   "AMOUNT_MISMATCH",
   "NOT_A_PLAN_PRICE",
   "TOO_OLD",
+  "COUPON_INVALID",
+  "COUPON_LIMIT",
+  "NOT_FREE",
 ] as const;
 
 export type ClaimCode = (typeof CLAIM_CODES)[number];
@@ -55,6 +58,9 @@ export const CLAIM_CODE_KEY: Record<ClaimCode, string> = {
   AMOUNT_MISMATCH: "codeAmountMismatch",
   NOT_A_PLAN_PRICE: "codeNotAPlanPrice",
   TOO_OLD: "codeTooOld",
+  COUPON_INVALID: "codeCouponInvalid",
+  COUPON_LIMIT: "codeCouponLimit",
+  NOT_FREE: "codeNotFree",
 };
 
 export function isClaimCode(value: string): value is ClaimCode {
