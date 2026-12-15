@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { signInWithGoogle, signOut } from "@/lib/actions/auth";
+import { signOut } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
+import { GoogleSignInForm } from "@/components/GoogleSignInForm";
 import { Sparkle } from "@/components/Sparkle";
 import { THEME_EVENT, applyContrast, applyTextScale, switchTheme } from "@/lib/appearance";
 import { locales, type Locale } from "@/i18n/routing";
@@ -126,7 +127,7 @@ export function ProfileScreen({
           </form>
         </>
       ) : (
-        <form action={signInWithGoogle} className="card mt-2 p-4">
+        <GoogleSignInForm className="card mt-2 p-4">
           <input type="hidden" name="next" value="/profile" />
           <button type="submit" className="flex min-h-14 w-full items-center gap-3 text-left">
             <GoogleMark />
@@ -135,7 +136,7 @@ export function ProfileScreen({
               <span className="text-small text-ink-2">{t("profile.signInHint")}</span>
             </span>
           </button>
-        </form>
+        </GoogleSignInForm>
       )}
       </div>
       </div>
