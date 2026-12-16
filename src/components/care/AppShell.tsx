@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Backdrop } from "@/components/Backdrop";
+import { BrandMark } from "@/components/BrandMark";
 import { Sparkle } from "@/components/Sparkle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ToastProvider } from "@/components/Toast";
@@ -117,9 +118,7 @@ export function AppShell({ children, theme }: { children: React.ReactNode; theme
           </a>
           <div className="container-page flex h-16 items-center gap-4">
             <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 font-heading text-[19px] text-ink">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
-                <Sparkle size={16} />
-              </span>
+              <BrandMark />
               Dose Care
             </Link>
             {showNav ? (

@@ -11,6 +11,8 @@ import type {
   Repo,
   UserRow,
 } from "./types";
+import { couponAmounts } from "@/lib/coupon-amounts";
+import { bdtPrices, isPlanPeriod } from "@/lib/plans";
 
 /**
  * In-memory stand-in for the Supabase project, used only when
@@ -212,10 +214,12 @@ export async function recordFakeClaim(input: {
   trxId: string;
   amount: number;
   period: string;
+  code?: string;
 }): Promise<
   | { code: "SUCCESS"; plan_period: string; premium_until: string }
-  | { code: "ALREADY_USED" | "INVALID_INPUT" }
+  | { code: "ALREADY_USED" | "INVALID_INPUT" | "COUPON_INVALID" }
 > {
+  if (input.code?.trim()) return { code: "COUPON_INVALID" };
   const trxId = input.trxId.trim().toUpperCase();
   if (!/^[A-Z0-9]{4,32}$/.test(trxId) || input.amount <= 0) {
     return { code: "INVALID_INPUT" };
@@ -259,5 +263,54 @@ export async function recordFakeClaim(input: {
     note: null,
     created_at: now.toISOString(),
   });
+  return { code: "SUCCESS", plan_period: input.period, premium_until: until };
+}
+
+/** No coupons are seeded in the fake store, so a code never matches. */
+export function quoteFakeOffer(input: {
+  period: string;
+  code: string;
+}): { code: string; listAmount: number; discountAmount: number; amountDue: number } | null {
+  if (!isPlanPeriod(input.period)) return null;
+  const listAmount = bdtPrices()[input.period];
+  if (input.code.trim()) {
+    return { code: "COUPON_INVALID", listAmount, discountAmount: 0, amountDue: listAmount };
+  }
+  const { discountAmount, amountDue } = couponAmounts(listAmount, "percent", 0);
+  return { code: "NONE", listAmount, discountAmount, amountDue };
+}
+
+export async function redeemFakeCoupon(input: {
+  authId: string;
+  name: string;
+  email: string;
+  period: string;
+  code: string;
+}): Promise<{ code: "SUCCESS"; plan_period: string; premium_until: string } | { code: "COUPON_INVALID" | "INVALID_INPUT" | "USER_NOT_FOUND" }> {
+  if (!isPlanPeriod(input.period)) return { code: "INVALID_INPUT" };
+  const quote = quoteFakeOffer(input);
+  if (!quote || quote.amountDue !== 0 || quote.code !== "OK") return { code: "COUPON_INVALID" };
+
+  const repo = new FakeRepo();
+  const existing = await repo.getUserByAuthId(input.authId);
+  const user =
+    existing ??
+    (await repo.createUser({
+      authId: input.authId,
+      name: input.name,
+      email: input.email,
+      avatarUrl: null,
+    }));
+  const saved = store().users.get(user.id);
+  const now = new Date();
+  const current = saved?.premium_until ? new Date(saved.premium_until) : now;
+  const base = current > now ? current : now;
+  const until = addPeriod(base, input.period).toISOString();
+  if (saved) {
+    saved.plan = "premium";
+    saved.premium_until = until;
+    saved.plan_period = input.period;
+    saved.plan_source = "coupon";
+  }
   return { code: "SUCCESS", plan_period: input.period, premium_until: until };
 }

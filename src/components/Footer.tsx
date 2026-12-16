@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { supportEmail } from "@/lib/env";
-import { Sparkle } from "./Sparkle";
+import { BrandMark } from "./BrandMark";
 
 function MailIcon({ size = 14 }: { size?: number }) {
   return (
@@ -56,9 +56,7 @@ export async function Footer() {
           {/* Brand */}
           <div className="max-w-[34ch]">
             <Link href="/" className="inline-flex items-center gap-2 font-heading text-[19px] text-ink">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
-                <Sparkle size={16} />
-              </span>
+              <BrandMark />
               <span>Dose Care</span>
             </Link>
             <p className="mt-4 text-small text-ink-2">{t("tagline")}</p>
