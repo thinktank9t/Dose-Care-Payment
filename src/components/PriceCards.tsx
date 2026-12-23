@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { premiumComingSoon } from "@/lib/env";
 import { formatBdt } from "@/lib/format";
 import {
   bestValuePeriod,
@@ -42,6 +43,8 @@ export async function PriceCards() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("plans");
   const tg = await getTranslations("getPremium");
+  const soon = await getTranslations("comingSoon");
+  const comingSoon = premiumComingSoon();
 
   let plans: ClaimPlan[] = [];
   let failed = false;
@@ -118,12 +121,22 @@ export async function PriceCards() {
 
             <p className="text-small text-ink-2">{billedLabel(plan)}</p>
 
-            <Link
-              href={`/get-premium?plan=${encodeURIComponent(plan.period)}`}
-              className={`btn ${highlight ? "btn-primary" : "btn-secondary"} mt-auto`}
-            >
-              {ctaLabel(plan.period)}
-            </Link>
+            {comingSoon ? (
+              <span
+                className="btn btn-secondary mt-auto cursor-not-allowed opacity-60"
+                aria-disabled="true"
+                data-testid={`price-${plan.period}-soon`}
+              >
+                {soon("cta")}
+              </span>
+            ) : (
+              <Link
+                href={`/get-premium?plan=${encodeURIComponent(plan.period)}`}
+                className={`btn ${highlight ? "btn-primary" : "btn-secondary"} mt-auto`}
+              >
+                {ctaLabel(plan.period)}
+              </Link>
+            )}
           </article>
         );
       })}

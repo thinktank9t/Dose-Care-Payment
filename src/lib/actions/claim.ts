@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isFakeBackend } from "@/lib/env";
+import { isFakeBackend, premiumComingSoon } from "@/lib/env";
 import { getCurrentUser, getSession } from "@/lib/auth/session";
 import { recordFakeClaim, redeemFakeCoupon, quoteFakeOffer } from "@/lib/data/fake-repo";
 import { getRepo } from "@/lib/data/repo";
@@ -59,11 +59,17 @@ export async function quoteOffer(input: {
   };
 }
 
+const COMING_SOON: ClaimResult = {
+  code: "INVALID_INPUT",
+  message: "Premium is coming soon.",
+};
+
 /** A 100% coupon. No transaction id. */
 export async function redeemOffer(input: {
   period: string;
   code: string;
 }): Promise<ClaimResult> {
+  if (premiumComingSoon()) return COMING_SOON;
   if (isFakeBackend()) {
     const session = await getSession();
     if (!session) return { code: "USER_NOT_FOUND" };
@@ -93,6 +99,7 @@ export async function submitClaim(input: {
   period: string;
   code?: string;
 }): Promise<ClaimResult> {
+  if (premiumComingSoon()) return COMING_SOON;
   if (isFakeBackend()) {
     const session = await getSession();
     if (!session) return { code: "USER_NOT_FOUND" };

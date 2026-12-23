@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { playStore } from "@/lib/env";
+import { ComingSoonBanner } from "./ComingSoonBanner";
 import { QrCode } from "./QrCode";
 import { SectionLabel } from "./SectionLabel";
 
@@ -30,7 +31,13 @@ export async function AppDownload() {
           <SectionLabel className="mb-3">{t("label")}</SectionLabel>
           <h2 id="app-h">{t("title")}</h2>
           {/* The body talks about scanning the code, so it only shows with one. */}
-          {isPlaceholder ? null : <p className="mt-4 text-ink-2">{t("body")}</p>}
+          {isPlaceholder ? (
+            <div className="mt-4">
+              <ComingSoonBanner kind="app" plain />
+            </div>
+          ) : (
+            <p className="mt-4 text-ink-2">{t("body")}</p>
+          )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {isPlaceholder ? (
@@ -54,14 +61,7 @@ export async function AppDownload() {
                 {t("playStore")}
               </a>
             )}
-            {isPlaceholder ? (
-              <span className="pill bg-accent-soft text-accent-ink">{t("comingSoon")}</span>
-            ) : null}
           </div>
-
-          {isPlaceholder ? (
-            <p className="mt-4 text-small text-ink-2">{t("comingSoonNote")}</p>
-          ) : null}
         </div>
 
         {/* QR card, only for a real listing: a code that scans to a

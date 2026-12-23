@@ -411,7 +411,19 @@
     "scan": "Scan to download",
     "qrAlt": "QR code for the Dose Care listing on Google Play",
     "comingSoon": "Coming soon",
-    "comingSoonNote": "The Android app is on its way to Google Play. This button goes live the moment it is published."
+    "comingSoonNote": "The Dose Care app is coming soon on Google Play."
+  },
+  "comingSoon": {
+    "pill": "Coming soon",
+    "bannerTitle": "Coming soon",
+    "bannerBody": "The Dose Care app is coming soon on Google Play. Premium will be available when the app is available.",
+    "premiumTitle": "Premium is coming soon",
+    "premiumBody": "Premium will be available when the Dose Care app is available on Google Play.",
+    "appTitle": "The app is coming soon",
+    "appBody": "The Dose Care app is coming soon on Google Play.",
+    "cta": "Coming soon",
+    "payNote": "Premium will be available when the app is available on Google Play.",
+    "pricingNote": "Prices in Bangladeshi Taka. Premium will be available when the app is available on Google Play."
   },
   "footer": {
     "tagline": "Medication reminders for families, kept on schedule.",
