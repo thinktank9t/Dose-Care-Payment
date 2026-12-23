@@ -55,6 +55,17 @@ export function playStore(): { url: string; isPlaceholder: boolean } {
 }
 
 /**
+ * Premium checkout stays closed while the Play Store app is coming soon.
+ * Set NEXT_PUBLIC_PREMIUM_OPEN=1 when the listing is live.
+ * The Playwright fake backend keeps checkout open so the payment suite still
+ * runs.
+ */
+export function premiumComingSoon(): boolean {
+  if (isFakeBackend()) return false;
+  return process.env.NEXT_PUBLIC_PREMIUM_OPEN?.trim() !== "1";
+}
+
+/**
  * DoseCare's Google OAuth *Web* client ID (public; never the secret). Same
  * value the Android app passes as `serverClientId` for that environment.
  * Empty → the sign-in buttons fall back to Supabase-hosted OAuth.
