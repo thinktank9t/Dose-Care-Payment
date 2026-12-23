@@ -5,10 +5,12 @@ import { getSession } from "@/lib/auth/session";
 import { AppDownload } from "@/components/AppDownload";
 import { CareAnimation } from "@/components/CareAnimation";
 import { CheckStatusCard } from "@/components/CheckStatusCard";
+import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { ComparisonTable } from "@/components/ComparisonTable";
 import { PriceCards, PriceCardsSkeleton } from "@/components/PriceCards";
 import { SectionLabel } from "@/components/SectionLabel";
 import { Sparkle } from "@/components/Sparkle";
+import { premiumComingSoon } from "@/lib/env";
 
 /** Prices are read from `plans`, so re-render every 5 minutes. */
 export const revalidate = 300;
@@ -25,6 +27,8 @@ export default async function LandingPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("landing");
+  const soon = await getTranslations("comingSoon");
+  const comingSoon = premiumComingSoon();
   let signedIn = false;
   try {
     signedIn = Boolean(await getSession());
@@ -56,7 +60,9 @@ export default async function LandingPage({
               {t("secondaryCta")}
             </Link>
           </div>
-          <p className="mt-4 text-small text-ink-2">{t("payWithBkash")}</p>
+          <p className="mt-4 text-small text-ink-2">
+            {comingSoon ? soon("payNote") : t("payWithBkash")}
+          </p>
           <p className="mt-2 text-small text-ink-2">
             {t("alreadyPaid")}{" "}
             <Link
@@ -102,6 +108,11 @@ export default async function LandingPage({
       <section id="pricing" className="scroll-mt-20 py-10" aria-labelledby="pricing-h">
         <SectionLabel className="mb-3">{t("pricingLabel")}</SectionLabel>
         <h2 id="pricing-h">{t("pricingTitle")}</h2>
+        {comingSoon ? (
+          <div className="mt-6">
+            <ComingSoonBanner kind="premium" />
+          </div>
+        ) : null}
         {/* The plans come from the database; stream them in so the rest of
             the page paints straight away instead of waiting on the query. */}
         <div className="mt-6">
@@ -109,7 +120,9 @@ export default async function LandingPage({
             <PriceCards />
           </Suspense>
         </div>
-        <p className="mt-4 text-small text-ink-2">{t("pricingNote")}</p>
+        <p className="mt-4 text-small text-ink-2">
+          {comingSoon ? soon("pricingNote") : t("pricingNote")}
+        </p>
         <div className="mt-6">
           <CheckStatusCard actionOnly />
         </div>
