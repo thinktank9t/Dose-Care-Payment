@@ -47,12 +47,19 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "meta" });
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: t("premium"), template: t("titleTemplate", { title: "%s" }) },
+    // The public homepage inherits this default, so search results show the
+    // product name. Premium wording lives on the Get Premium page.
+    title: { default: t("title"), template: t("titleTemplate", { title: "%s" }) },
     description: t("description"),
     alternates: {
       languages: { en: "/en", bn: "/bn" },
     },
-    openGraph: { title: t("premium"), description: t("description"), type: "website" },
+    openGraph: {
+      title: t("title"),
+      description: t("description"),
+      siteName: t("siteName"),
+      type: "website",
+    },
     // iOS Safari would otherwise turn emails, phone numbers and addresses into
     // underlined links (the profile email, bKash numbers).
     formatDetection: { email: false, telephone: false, address: false },

@@ -1,9 +1,11 @@
 {
   "meta": {
     "siteName": "Dose Care",
+    "title": "Dose Care — Medicine Reminder",
+    "description": "Medication reminders for families, kept on schedule. Get free medicine reminders and see your dose history with Dose Care.",
+    "titleTemplate": "{title} · Dose Care",
     "premium": "Dose Care Premium",
-    "description": "Medicines and reminders stay free. Premium adds one caregiver, up to 5 prescriptions, and PDF export. Pay with bKash.",
-    "titleTemplate": "{title} · Dose Care Premium"
+    "premiumDescription": "Medicines and reminders stay free. Premium adds one caregiver, up to 5 prescriptions, and PDF export."
   },
   "nav": {
     "home": "Home",
