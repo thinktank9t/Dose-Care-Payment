@@ -4,6 +4,8 @@ import { siteUrl } from "@/lib/env";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  const paths = ["/premium", "/get-premium", "/privacy", "/terms", "/refund-policy"];
+  // Public pages only. Anything in the middleware's PROTECTED_PATH redirects
+  // crawlers to sign-in.
+  const paths = ["/premium", "/privacy", "/terms", "/refund-policy"];
   return locales.flatMap((l) => paths.map((p) => ({ url: `${base}/${l}${p}`, changeFrequency: "monthly" as const })));
 }
