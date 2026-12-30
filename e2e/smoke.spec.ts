@@ -21,6 +21,27 @@ test("signed-out visitors land on the public page; Google unlocks the app", asyn
   await expect(page.getByTestId("nav-get-premium")).toHaveAttribute("aria-current", "page");
 });
 
+test("the homepage title names Dose Care; Get Premium keeps Premium", async ({ page }) => {
+  const ogTitle = page.locator('meta[property="og:title"]');
+  const description = page.locator('meta[name="description"]');
+
+  await page.goto("/");
+  await expect(page).toHaveTitle("ডোজ কেয়ার — ওষুধের রিমাইন্ডার");
+  await expect(ogTitle).toHaveAttribute("content", "ডোজ কেয়ার — ওষুধের রিমাইন্ডার");
+
+  await page.getByTestId("lang-en").click();
+  await expect(page).toHaveTitle("Dose Care — Medicine Reminder");
+  await expect(description).toHaveAttribute("content", /^Medication reminders for families/);
+
+  await page.goto("/en/privacy");
+  await expect(page).toHaveTitle(/ · Dose Care$/);
+
+  await signInAs(page, "user", "/en/get-premium");
+  await expect(page).toHaveTitle("Get Premium · Dose Care");
+  await expect(ogTitle).toHaveAttribute("content", "Dose Care Premium");
+  await expect(description).toHaveAttribute("content", /Premium adds/);
+});
+
 test("protected pages redirect to sign-in and back after Google sign-in", async ({ page }) => {
   await page.goto("/en/pay");
   await expect(page).toHaveURL(/\/en\/sign-in\?next=%2Fpay$/);

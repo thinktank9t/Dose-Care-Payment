@@ -12,7 +12,19 @@ import { Suspense } from "react";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("getPremium");
-  return { title: t("title") };
+  const meta = await getTranslations("meta");
+  const description = meta("premiumDescription");
+  return {
+    title: t("title"),
+    description,
+    // A page's openGraph replaces the layout's whole object, so repeat it.
+    openGraph: {
+      title: meta("premium"),
+      description,
+      siteName: meta("siteName"),
+      type: "website",
+    },
+  };
 }
 
 export default async function GetPremiumPage({
