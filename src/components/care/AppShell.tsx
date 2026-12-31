@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { Sparkle } from "@/components/Sparkle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ToastProvider } from "@/components/Toast";
+import { PlayStoreLink } from "@/components/PlayStoreLink";
 import type { ThemeChoice } from "@/lib/theme";
 import { Icon } from "./chrome";
 import { PlayInstallBanner } from "./PlayInstallBanner";
@@ -48,6 +49,7 @@ export function useShell() {
  */
 export function AppShell({ children, theme }: { children: React.ReactNode; theme: ThemeChoice }) {
   const t = useTranslations("care");
+  const tApp = useTranslations("app");
   const nav = useTranslations("nav");
   const path = usePathname();
   const { ready, profile } = useCare();
@@ -144,6 +146,13 @@ export function AppShell({ children, theme }: { children: React.ReactNode; theme
               </nav>
             ) : null}
             <div className="ml-auto flex items-center gap-2">
+              <span className="hidden md:inline-flex">
+                <PlayStoreLink
+                  pendingLabel={tApp("playStore")}
+                  compact
+                  testId="play-header-link"
+                />
+              </span>
               {showAdd ? (
                 <Link href="/medicines/new" className="btn btn-primary btn-sm hidden min-h-11 md:inline-flex">
                   {t("today.add")}
@@ -155,9 +164,8 @@ export function AppShell({ children, theme }: { children: React.ReactNode; theme
               <ThemeToggle initial={theme} />
             </div>
           </div>
+          <PlayInstallBanner />
         </header>
-
-        <PlayInstallBanner visible={onboarded} />
 
         {/* Clears the bar, and on Today/Medicines also the floating button
             (52px + 16px gap above the bar + 16px breathing room). */}

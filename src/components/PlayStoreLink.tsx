@@ -15,9 +15,11 @@ export function PlayGlyph({ size = 17 }: { size?: number }) {
  * Official "Get it on Google Play" badge. English artwork on every locale.
  * The PNG already includes Google's clear space, so the image is shown as-is.
  * Height 60px keeps the badge itself above the 28px minimum. Compact uses 40px
- * so a phone banner can stay slim without dropping below that floor.
+ * so a phone banner or the desktop header can stay slim without dropping below
+ * that floor.
  */
 export function PlayBadge({ compact = false }: { compact?: boolean }) {
+  const height = compact ? "h-10 w-auto" : "h-[60px] w-auto";
   return (
     // Official store artwork; next/image would recompress it.
     // eslint-disable-next-line @next/next/no-img-element
@@ -26,7 +28,7 @@ export function PlayBadge({ compact = false }: { compact?: boolean }) {
       alt="Get it on Google Play"
       width={646}
       height={250}
-      className={compact ? "h-10 w-auto" : "h-[60px] w-auto"}
+      className={height}
     />
   );
 }
@@ -65,7 +67,7 @@ export function PlayStoreLink({
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="inline-flex shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       data-testid={testId}
     >
       <PlayBadge compact={compact} />

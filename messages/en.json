@@ -463,9 +463,7 @@
       "profile": "Profile"
     },
     "banner": {
-      "title": "Dose Care is on Google Play",
-      "body": "Reminders and lock-screen alarms run in the phone app.",
-      "dismiss": "Close"
+      "title": "Dose Care is on Google Play"
     },
     "common": {
       "back": "Back",
@@ -804,7 +802,13 @@
       "plan": "Plan & payments",
       "appLabel": "Dose Care app",
       "appTitle": "Get the phone app",
-      "appBody": "Reminders run in the app. Sign in with the same Google account."
+      "appBody": "Reminders run in the app. Sign in with the same Google account.",
+      "pwaLabel": "Home screen",
+      "pwaTitle": "Add Dose Care to this phone",
+      "pwaBody": "Open it from the home screen without the browser bar.",
+      "pwaInstall": "Install",
+      "pwaIos": "Tap Share, then Add to Home Screen.",
+      "pwaMenu": "Use the browser menu to install Dose Care."
     },
     "rx": {
       "title": "My prescriptions",

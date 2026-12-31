@@ -14,6 +14,21 @@ async function finishOnboarding(page: Page) {
   await page.getByTestId("onboarding-continue").click();
 }
 
+async function expectSignedInPlay(page: Page, projectName: string) {
+  await expect(page.locator("header").getByText("Dose Care", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("play-install-dismiss")).toHaveCount(0);
+  if (projectName === "mobile") {
+    await expect(page.getByTestId("play-install-banner")).toBeVisible();
+    await expect(page.getByTestId("play-banner-link")).toBeVisible();
+    await expect(page.getByTestId("play-banner-link")).toHaveAttribute("href", LISTING);
+    await expect(page.getByTestId("play-header-link")).toBeHidden();
+  } else {
+    await expect(page.getByTestId("play-header-link")).toBeVisible();
+    await expect(page.getByTestId("play-header-link")).toHaveAttribute("href", LISTING);
+    await expect(page.getByTestId("play-install-banner")).toBeHidden();
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await resetBackend(page);
   await signOut(page);
@@ -27,37 +42,37 @@ test("signed-out landing still offers the live Play listing", async ({ page }) =
   await expect(page.getByRole("img", { name: /QR code for the Dose Care listing/i })).toBeVisible();
 });
 
-test("signed-in Profile keeps a Play Store entry", async ({ page }) => {
+test("signed-in Profile keeps a Play Store entry", async ({ page }, testInfo) => {
   await signInAs(page, "user", "/en/profile");
   await expect(page.getByTestId("profile-app")).toBeVisible();
   const link = page.getByTestId("profile-play-store-link");
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", LISTING);
+  await expectSignedInPlay(page, testInfo.project.name);
 });
 
-test("signed-in banner shows on every width, closes for this session, and returns in a new session", async ({
+test("signed-in Play stays visible on every width, reload, and a new session", async ({
   page,
   browser,
   baseURL,
-}) => {
+}, testInfo) => {
   await signInAs(page, "user", "/en");
+  await expectSignedInPlay(page, testInfo.project.name);
   await finishOnboarding(page);
   await page.goto("/en");
   await expect(page.getByTestId("profile-app")).toHaveCount(0);
-
-  const banner = page.getByTestId("play-install-banner");
-  await expect(banner).toBeVisible();
-  await expect(page.getByTestId("play-banner-link")).toHaveAttribute("href", LISTING);
-  await page.getByTestId("play-install-dismiss").click();
-  await expect(banner).toHaveCount(0);
+  await expectSignedInPlay(page, testInfo.project.name);
   await page.reload();
-  await expect(page.getByTestId("play-install-banner")).toHaveCount(0);
+  await expectSignedInPlay(page, testInfo.project.name);
 
-  const nextSession = await browser.newContext({ baseURL });
+  const nextSession = await browser.newContext({
+    baseURL,
+    viewport: page.viewportSize() ?? undefined,
+  });
   const nextPage = await nextSession.newPage();
   await signInAs(nextPage, "user", "/en");
   await finishOnboarding(nextPage);
   await nextPage.goto("/en");
-  await expect(nextPage.getByTestId("play-install-banner")).toBeVisible();
+  await expectSignedInPlay(nextPage, testInfo.project.name);
   await nextSession.close();
 });
