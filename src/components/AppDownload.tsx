@@ -14,11 +14,30 @@ function PlayGlyph({ size = 17 }: { size?: number }) {
 }
 
 /**
+ * Official "Get it on Google Play" badge. English artwork on every locale.
+ * The PNG already includes Google's clear space, so the image is shown as-is.
+ * Height 60px keeps the badge itself above the 28px minimum.
+ */
+function PlayBadge() {
+  return (
+    // Official store artwork; next/image would recompress it.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/google-play-badge-en.png"
+      alt="Get it on Google Play"
+      width={646}
+      height={250}
+      className="h-[60px] w-auto"
+    />
+  );
+}
+
+/**
  * "Download the app" band on the landing page.
  *
- * When the real listing URL is set, the QR code and the button both point at
- * it. Until then there is no QR, the button is inert, and one "coming soon"
- * pill plus one sentence say so, rather than a dead link.
+ * When the real listing URL is set, the QR code and the official Play badge
+ * both point at it. Until then there is no QR, the button is inert, and one
+ * "coming soon" pill plus one sentence say so, rather than a dead link.
  */
 export async function AppDownload() {
   const t = await getTranslations("app");
@@ -54,11 +73,10 @@ export async function AppDownload() {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-primary"
+                className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 data-testid="play-store-link"
               >
-                <PlayGlyph />
-                {t("playStore")}
+                <PlayBadge />
               </a>
             )}
           </div>
