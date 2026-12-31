@@ -40,6 +40,9 @@ test("signed-out landing still offers the live Play listing", async ({ page }) =
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", LISTING);
   await expect(page.getByRole("img", { name: /QR code for the Dose Care listing/i })).toBeVisible();
+  await expect(page.getByTestId("iphone-home-note")).toHaveText(
+    "If you use an iPhone, you can add Dose Care to your Home Screen.",
+  );
 });
 
 test("signed-in Profile keeps a Play Store entry", async ({ page }, testInfo) => {

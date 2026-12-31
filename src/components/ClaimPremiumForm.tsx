@@ -431,6 +431,9 @@ export function ClaimPremiumForm({
             <div className="mt-4">
               <PlayStoreLink pendingLabel={tApp("playStore")} testId="claim-play-store-link" />
             </div>
+            <p className="mt-3 text-small text-ink-2" data-testid="iphone-home-note">
+              {tApp("iphoneHome")}
+            </p>
             <div className="mt-5 flex flex-wrap gap-3">
               {signedIn ? (
                 <Link href="/account" className="btn btn-primary" data-testid="claim-open-billing">
