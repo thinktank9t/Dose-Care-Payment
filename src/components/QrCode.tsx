@@ -48,9 +48,11 @@ export function QrCode({
       aria-hidden={title ? undefined : true}
     >
       {title ? <title>{title}</title> : null}
-      {/* The quiet zone has to be light for the code to read. */}
+      {/* The quiet zone has to be light for the code to read. Modules stay
+          dark in every theme: `--ink` turns pale in dark mode and would wash
+          the code out against this white square. */}
       <rect width={span} height={span} fill="#fff" />
-      <path d={path} fill="var(--ink)" />
+      <path d={path} fill="#0f1c24" />
     </svg>
   );
 }
