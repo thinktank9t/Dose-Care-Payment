@@ -45,6 +45,22 @@ test("signed-in Profile keeps Play and tells non-iPhone users about Home Screen"
   }
 });
 
+test("iPhone landing shows Home Screen steps under the Play QR", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ ...devices["iPhone 13"], baseURL });
+  const page = await context.newPage();
+  await page.goto("/en/premium");
+  const path = page.getByTestId("iphone-home-path");
+  await expect(path).toBeVisible();
+  await expect(path).toContainText("Open this page in Safari, then:");
+  await expect(path).toContainText("Tap Add to Home Screen.");
+  const qr = page.getByRole("img", { name: /QR code for the Dose Care listing/i });
+  await expect(qr).toBeVisible();
+  const qrBox = await qr.boundingBox();
+  const pathBox = await path.boundingBox();
+  expect(qrBox && pathBox && qrBox.y < pathBox.y).toBeTruthy();
+  await context.close();
+});
+
 test("iPhone Profile shows Add to Home Screen copy", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ ...devices["iPhone 13"], baseURL });
   const page = await context.newPage();

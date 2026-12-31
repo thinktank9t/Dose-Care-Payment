@@ -416,6 +416,9 @@
     "qrAlt": "QR code for the Dose Care listing on Google Play",
     "comingSoon": "Coming soon",
     "comingSoonNote": "The Dose Care app is coming soon on Google Play.",
+    "androidLabel": "Android",
+    "iphoneLabel": "iPhone",
+    "iphoneTitle": "Add Dose Care to your Home Screen",
     "iphoneHome": "If you use an iPhone, you can add Dose Care to your Home Screen."
   },
   "comingSoon": {
