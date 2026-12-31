@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { ToastProvider } from "@/components/Toast";
 import type { ThemeChoice } from "@/lib/theme";
 import { Icon } from "./chrome";
+import { PlayInstallBanner } from "./PlayInstallBanner";
 import { useCare } from "./store";
 
 const PAYMENT = ["/get-premium", "/pay", "/account", "/check-status"];
@@ -155,6 +156,8 @@ export function AppShell({ children, theme }: { children: React.ReactNode; theme
             </div>
           </div>
         </header>
+
+        <PlayInstallBanner visible={onboarded} />
 
         {/* Clears the bar, and on Today/Medicines also the floating button
             (52px + 16px gap above the bar + 16px breathing room). */}

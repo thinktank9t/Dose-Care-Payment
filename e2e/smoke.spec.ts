@@ -63,10 +63,12 @@ test("a pay link opens Get Premium, and a claim shows on the account page", asyn
   await page.getByTestId("claim-trx").fill("abc123xy9z");
   await expect(page.getByTestId("claim-trx")).toHaveValue("ABC123XY9Z");
   await page.getByTestId("claim-submit").click();
-  // The result is a toast, and the form sends the person on to billing.
+  // The result stays on the success card so the Play badge is available.
   await expect(page.getByTestId("claim-success-toast")).toBeVisible();
+  await expect(page.getByTestId("claim-success")).toBeVisible();
+  await expect(page.getByTestId("claim-play-store-link")).toBeVisible();
+  await page.getByTestId("claim-open-billing").click();
   await expect(page).toHaveURL(/\/en\/account$/);
-  await expect(page.getByTestId("claim-success-toast")).toBeVisible();
   await expect(page.getByTestId("plan-card")).toHaveAttribute("data-plan-status", "active");
   await expect(page.getByTestId("plan-title")).toHaveText("Premium");
   const row = page.getByTestId("payment-row").filter({ hasText: "ABC123XY9Z" });
@@ -117,7 +119,7 @@ test("404 is localised", async ({ page }) => {
 
 test("Get Premium links a signed-in person to billing, and status check requires sign-in", async ({ page }) => {
   await signInAs(page, "user", "/en/get-premium");
-  await page.getByTestId("link-check-status").click();
+  await page.getByTestId("link-check-status").filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/en\/account$/);
   await expect(page.getByTestId("plan-card")).toBeVisible();
 

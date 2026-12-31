@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { formatBdt, formatDate, formatNumber } from "@/lib/format";
 import { normalizeTrxId } from "@/lib/trx";
@@ -17,6 +17,7 @@ import {
   type ClaimPlan,
 } from "@/lib/premium-claim";
 import { CopyButton } from "./CopyButton";
+import { PlayStoreLink } from "./PlayStoreLink";
 import { Skeleton } from "./Skeleton";
 import { Sparkle } from "./Sparkle";
 import { Spinner } from "./Spinner";
@@ -47,6 +48,7 @@ export function ClaimPremiumForm({
   aside?: ReactNode;
 }) {
   const t = useTranslations("getPremium");
+  const tApp = useTranslations("app");
   const tp = useTranslations("plans");
   const locale = useLocale() as Locale;
   const fieldId = useId();
@@ -172,10 +174,9 @@ export function ClaimPremiumForm({
           ? t.rich("successBody", { plan: planName(donePeriod), date: formatDate(until, locale), b })
           : t.rich("successBodyNoDate", { plan: planName(donePeriod), b }),
       });
-      // Signed in: billing shows the new plan and this payment. Otherwise
-      // there is no billing page to open, so the result stays on this card.
-      if (signedIn) router.push("/account");
-      else setSubmission({ kind: "success", period: donePeriod, until });
+      // Stay on the success card so a buyer who does not have the phone app
+      // yet can open Google Play. Billing is one tap away for signed-in users.
+      setSubmission({ kind: "success", period: donePeriod, until });
       return;
     }
     if (result.saved) {
@@ -426,13 +427,24 @@ export function ClaimPremiumForm({
             <p className="mt-3 rounded-2xl bg-accent-soft px-4 py-3 text-small text-accent-ink">
               {t("successRestart")}
             </p>
-            <button
-              type="button"
-              className="btn btn-secondary mt-5"
-              onClick={() => setSubmission(null)}
-            >
-              {t("successAgain")}
-            </button>
+            <p className="mt-3 text-small text-ink-2">{t("successApp")}</p>
+            <div className="mt-4">
+              <PlayStoreLink pendingLabel={tApp("playStore")} testId="claim-play-store-link" />
+            </div>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {signedIn ? (
+                <Link href="/account" className="btn btn-primary" data-testid="claim-open-billing">
+                  {t("successBilling")}
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setSubmission(null)}
+              >
+                {t("successAgain")}
+              </button>
+            </div>
           </div>
         ) : (
           <form className="mt-4 space-y-5" onSubmit={onSubmit} noValidate aria-busy={submitting}>
