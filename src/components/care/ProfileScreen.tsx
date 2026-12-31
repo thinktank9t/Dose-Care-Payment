@@ -7,6 +7,7 @@ import { signOut } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
 import { GoogleSignInForm } from "@/components/GoogleSignInForm";
 import { PlayStoreLink } from "@/components/PlayStoreLink";
+import { PwaInstallCard } from "./PwaInstallCard";
 import { QrCode } from "@/components/QrCode";
 import { Sparkle } from "@/components/Sparkle";
 import { playStore } from "@/lib/env";
@@ -168,6 +169,8 @@ export function ProfileScreen({
           )}
         </div>
       </section>
+
+      <PwaInstallCard />
 
       {edit ? (
         <Sheet title={t("profile.edit")} onClose={() => setEdit(false)}>
