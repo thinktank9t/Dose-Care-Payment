@@ -415,7 +415,8 @@
     "scan": "Scan to download",
     "qrAlt": "QR code for the Dose Care listing on Google Play",
     "comingSoon": "Coming soon",
-    "comingSoonNote": "The Dose Care app is coming soon on Google Play."
+    "comingSoonNote": "The Dose Care app is coming soon on Google Play.",
+    "iphoneHome": "If you use an iPhone, you can add Dose Care to your Home Screen."
   },
   "comingSoon": {
     "pill": "Coming soon",
@@ -804,11 +805,11 @@
       "appTitle": "Get the phone app",
       "appBody": "Reminders run in the app. Sign in with the same Google account.",
       "pwaLabel": "Home screen",
-      "pwaTitle": "Add Dose Care to this phone",
-      "pwaBody": "Open it from the home screen without the browser bar.",
-      "pwaInstall": "Install",
-      "pwaIos": "Tap Share, then Add to Home Screen.",
-      "pwaMenu": "Use the browser menu to install Dose Care."
+      "pwaTitle": "Add Dose Care to your Home Screen",
+      "pwaLead": "Open this page in Safari, then:",
+      "pwaStepShare": "Tap Share. On some iPhones, tap ••• first.",
+      "pwaStepHome": "Tap Add to Home Screen.",
+      "pwaStepAdd": "Tap Add."
     },
     "rx": {
       "title": "My prescriptions",

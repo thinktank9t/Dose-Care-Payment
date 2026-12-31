@@ -34,6 +34,9 @@ export async function AppDownload() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <PlayStoreLink pendingLabel={t("playStore")} />
           </div>
+          <p className="mt-3 max-w-[46ch] text-small text-ink-2" data-testid="iphone-home-note">
+            {t("iphoneHome")}
+          </p>
         </div>
 
         {/* QR card, only for a real listing: a code that scans to a
