@@ -803,8 +803,8 @@
       },
       "plan": "Plan & payments",
       "appLabel": "Dose Care app",
-      "appTitle": "Get Dose Care on your phone",
-      "appBody": "Reminders and lock-screen alarms run in the phone app. Sign in with the same Google account you use here and your Premium is already waiting."
+      "appTitle": "Get the phone app",
+      "appBody": "Reminders run in the app. Sign in with the same Google account."
     },
     "rx": {
       "title": "My prescriptions",

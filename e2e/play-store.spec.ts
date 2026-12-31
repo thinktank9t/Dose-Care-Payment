@@ -35,9 +35,10 @@ test("signed-in Profile keeps a Play Store entry", async ({ page }) => {
   await expect(link).toHaveAttribute("href", LISTING);
 });
 
-test("Today has no permanent store block; the phone banner dismisses and stays dismissed", async ({
+test("signed-in banner shows on every width, closes for this session, and returns in a new session", async ({
   page,
-  isMobile,
+  browser,
+  baseURL,
 }) => {
   await signInAs(page, "user", "/en");
   await finishOnboarding(page);
@@ -45,15 +46,18 @@ test("Today has no permanent store block; the phone banner dismisses and stays d
   await expect(page.getByTestId("profile-app")).toHaveCount(0);
 
   const banner = page.getByTestId("play-install-banner");
-  if (!isMobile) {
-    await expect(banner).toBeHidden();
-    return;
-  }
-
   await expect(banner).toBeVisible();
   await expect(page.getByTestId("play-banner-link")).toHaveAttribute("href", LISTING);
   await page.getByTestId("play-install-dismiss").click();
   await expect(banner).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("play-install-banner")).toHaveCount(0);
+
+  const nextSession = await browser.newContext({ baseURL });
+  const nextPage = await nextSession.newPage();
+  await signInAs(nextPage, "user", "/en");
+  await finishOnboarding(nextPage);
+  await nextPage.goto("/en");
+  await expect(nextPage.getByTestId("play-install-banner")).toBeVisible();
+  await nextSession.close();
 });

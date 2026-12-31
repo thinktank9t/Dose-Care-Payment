@@ -9,9 +9,9 @@ import { Icon } from "./chrome";
 const DISMISS_KEY = "dosecare.playBanner.dismissed";
 
 /**
- * Slim phone-only install bar. Hidden on wide screens, during onboarding, and
- * after the person closes it. The choice is stored in localStorage so it does
- * not come back on the next visit.
+ * Install bar under the signed-in header. Shown on every width after setup.
+ * Closing it hides it for this browser session only, so the next visit shows
+ * it again. An older localStorage dismiss is ignored and cleared.
  */
 export function PlayInstallBanner({ visible }: { visible: boolean }) {
   const t = useTranslations("care");
@@ -21,7 +21,8 @@ export function PlayInstallBanner({ visible }: { visible: boolean }) {
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
-    setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
+    window.localStorage.removeItem(DISMISS_KEY);
+    setDismissed(window.sessionStorage.getItem(DISMISS_KEY) === "1");
     setReady(true);
   }, []);
 
@@ -29,17 +30,14 @@ export function PlayInstallBanner({ visible }: { visible: boolean }) {
 
   return (
     <aside
-      className="border-b border-line bg-surface md:hidden"
+      className="border-b border-line bg-surface"
       data-testid="play-install-banner"
       aria-label={t("banner.title")}
     >
-      <div className="container-page flex flex-wrap items-center gap-3 py-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-medium text-ink">{isPlaceholder ? tApp("comingSoon") : t("banner.title")}</p>
-          <p className="mt-0.5 text-[12px] leading-snug text-ink-2">
-            {isPlaceholder ? tApp("comingSoonNote") : t("banner.body")}
-          </p>
-        </div>
+      <div className="container-page flex items-center gap-2 py-1.5">
+        <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-ink">
+          {isPlaceholder ? tApp("comingSoon") : t("banner.title")}
+        </p>
         <PlayStoreLink pendingLabel={tApp("playStore")} compact testId="play-banner-link" />
         <button
           type="button"
@@ -47,7 +45,7 @@ export function PlayInstallBanner({ visible }: { visible: boolean }) {
           aria-label={t("banner.dismiss")}
           data-testid="play-install-dismiss"
           onClick={() => {
-            window.localStorage.setItem(DISMISS_KEY, "1");
+            window.sessionStorage.setItem(DISMISS_KEY, "1");
             setDismissed(true);
           }}
         >
