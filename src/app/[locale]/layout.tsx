@@ -63,6 +63,7 @@ export async function generateMetadata({
     // iOS Safari would otherwise turn emails, phone numbers and addresses into
     // underlined links (the profile email, bKash numbers).
     formatDetection: { email: false, telephone: false, address: false },
+    appleWebApp: { capable: true, title: "Dose Care", statusBarStyle: "default" },
   };
 }
 

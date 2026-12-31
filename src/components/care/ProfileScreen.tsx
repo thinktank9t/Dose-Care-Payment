@@ -6,7 +6,11 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { signOut } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
 import { GoogleSignInForm } from "@/components/GoogleSignInForm";
+import { PlayStoreLink } from "@/components/PlayStoreLink";
+import { PwaInstallCard } from "./PwaInstallCard";
+import { QrCode } from "@/components/QrCode";
 import { Sparkle } from "@/components/Sparkle";
+import { playStore } from "@/lib/env";
 import { THEME_EVENT, applyContrast, applyTextScale, switchTheme } from "@/lib/appearance";
 import { locales, type Locale } from "@/i18n/routing";
 import { rememberLocaleChoice } from "@/i18n/locale-choice";
@@ -27,8 +31,10 @@ export function ProfileScreen({
   scale: TextScale;
 }) {
   const t = useTranslations("care");
+  const tApp = useTranslations("app");
   const locale = useLocale() as Locale;
   const router = useRouter();
+  const store = playStore();
   const { profile, session, setName, entitlement } = useCare();
   const gate = useFeatureGate("/profile");
   const [edit, setEdit] = useState(false);
@@ -140,6 +146,31 @@ export function ProfileScreen({
       )}
       </div>
       </div>
+
+      <section className="card mt-6 px-4 py-4" data-testid="profile-app" aria-labelledby="profile-app-h">
+        <p className="label-micro">{t("profile.appLabel")}</p>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="profile-app-h" className="font-heading text-[16px] leading-snug tracking-normal">{t("profile.appTitle")}</h2>
+            <p className="mt-1 max-w-[46ch] text-small text-ink-2">
+              {store.isPlaceholder ? tApp("comingSoonNote") : t("profile.appBody")}
+            </p>
+            <div className="mt-3">
+              <PlayStoreLink pendingLabel={tApp("playStore")} compact testId="profile-play-store-link" />
+            </div>
+          </div>
+          {store.isPlaceholder ? null : (
+            <div className="hidden shrink-0 md:block">
+              <div className="w-fit rounded-xl border border-line bg-surface p-2">
+                <QrCode value={store.url} size={96} title={tApp("qrAlt")} />
+              </div>
+              <p className="mt-2 text-center text-[12px] text-ink-2">{tApp("scan")}</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <PwaInstallCard />
 
       {edit ? (
         <Sheet title={t("profile.edit")} onClose={() => setEdit(false)}>
