@@ -40,6 +40,9 @@ export default defineConfig({
       // Keep the plain fake-backend button: no Google Identity Services, even
       // if .env.local sets a real Web client ID.
       NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: "",
+      NEXT_PUBLIC_PLAY_STORE_URL:
+        "https://play.google.com/store/apps/details?id=com.thinktank.dosecare",
+      NEXT_PUBLIC_PREMIUM_OPEN: "1",
     },
   },
 });

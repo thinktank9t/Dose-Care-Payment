@@ -6,7 +6,10 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { signOut } from "@/lib/actions/auth";
 import { GoogleMark } from "@/components/GoogleMark";
 import { GoogleSignInForm } from "@/components/GoogleSignInForm";
+import { PlayStoreLink } from "@/components/PlayStoreLink";
+import { QrCode } from "@/components/QrCode";
 import { Sparkle } from "@/components/Sparkle";
+import { playStore } from "@/lib/env";
 import { THEME_EVENT, applyContrast, applyTextScale, switchTheme } from "@/lib/appearance";
 import { locales, type Locale } from "@/i18n/routing";
 import { rememberLocaleChoice } from "@/i18n/locale-choice";
@@ -27,8 +30,10 @@ export function ProfileScreen({
   scale: TextScale;
 }) {
   const t = useTranslations("care");
+  const tApp = useTranslations("app");
   const locale = useLocale() as Locale;
   const router = useRouter();
+  const store = playStore();
   const { profile, session, setName, entitlement } = useCare();
   const gate = useFeatureGate("/profile");
   const [edit, setEdit] = useState(false);
@@ -140,6 +145,25 @@ export function ProfileScreen({
       )}
       </div>
       </div>
+
+      <section className="card mt-8 p-5" data-testid="profile-app" aria-labelledby="profile-app-h">
+        <p className="label-micro">{t("profile.appLabel")}</p>
+        <h2 id="profile-app-h" className="mt-2">{t("profile.appTitle")}</h2>
+        <p className="mt-2 max-w-[52ch] text-ink-2">
+          {store.isPlaceholder ? tApp("comingSoonNote") : t("profile.appBody")}
+        </p>
+        <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <PlayStoreLink pendingLabel={tApp("playStore")} testId="profile-play-store-link" />
+          {store.isPlaceholder ? null : (
+            <div className="hidden shrink-0 md:block">
+              <div className="w-fit rounded-2xl border border-line bg-surface p-3">
+                <QrCode value={store.url} size={132} title={tApp("qrAlt")} />
+              </div>
+              <p className="mt-3 text-center text-small text-ink-2">{tApp("scan")}</p>
+            </div>
+          )}
+        </div>
+      </section>
 
       {edit ? (
         <Sheet title={t("profile.edit")} onClose={() => setEdit(false)}>
